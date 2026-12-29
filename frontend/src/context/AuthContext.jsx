@@ -107,10 +107,10 @@ export function AuthProvider({ children }) {
   const register = useCallback(
     async (payload) => {
       const res = await api.register(payload);
-      const { user: nextUser, firm: nextFirm, token: nextToken } = extractAuthPayload(res);
-      if (!nextToken) {
-        throw new Error('Token de autenticação não retornado pelo servidor.');
+      if (res?.pendingApproval || !res?.token) {
+        return res;
       }
+      const { user: nextUser, firm: nextFirm, token: nextToken } = extractAuthPayload(res);
       persistSession(nextToken, nextUser, nextFirm);
       setLoading(false);
       return { user: nextUser, firm: nextFirm, token: nextToken };

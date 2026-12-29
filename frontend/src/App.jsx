@@ -19,6 +19,7 @@ const LegalAiModule = lazy(() => import('./modules/LegalAiModule.jsx'));
 const JurisprudenceModule = lazy(() => import('./modules/JurisprudenceModule.jsx'));
 const AutomationsModule = lazy(() => import('./modules/AutomationsModule.jsx'));
 const AnalyticsModule = lazy(() => import('./modules/AnalyticsModule.jsx'));
+const AdminFirmsModule = lazy(() => import('./modules/AdminFirmsModule.jsx'));
 
 function PageLoader({ label = 'Carregando módulo...' }) {
   return (
@@ -156,6 +157,14 @@ export function App() {
             element={
               <Suspense fallback={<PageLoader />}>
                 <AnalyticsModule />
+              </Suspense>
+            }
+          />
+          <Route
+            path="admin-escritorios"
+            element={
+              <Suspense fallback={<PageLoader />}>
+                <AdminFirmsModule />
               </Suspense>
             }
           />

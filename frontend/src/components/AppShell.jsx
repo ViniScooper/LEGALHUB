@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import { ROLE_LABELS } from '../services/api';
 import { CommandPalette } from './CommandPalette';
 import { Icon } from './Icons';
+import { api } from '../services/api';
 
 const NAV_GROUPS = [
   {
@@ -63,7 +64,31 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [newMenuOpen, setNewMenuOpen] = useState(false);
+  const [pendingApprovals, setPendingApprovals] = useState(0);
   const newMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!user?.isPlatformAdmin) {
+      setPendingApprovals(0);
+      return;
+    }
+    let active = true;
+    const fetchPending = async () => {
+      try {
+        const res = await api.getAdminRequests({ status: 'pending' });
+        if (active) setPendingApprovals(Number(res?.counts?.pending || 0));
+      } catch {
+        // ignore silent badge fetch error
+      }
+    };
+    fetchPending();
+    const onUpdated = () => fetchPending();
+    window.addEventListener('legalhub:admin-updated', onUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('legalhub:admin-updated', onUpdated);
+    };
+  }, [user?.isPlatformAdmin]);
 
   // Close mobile sidebar & quick create dropdown on navigation
   useEffect(() => {
@@ -163,6 +188,29 @@ export function AppShell() {
               ))}
             </div>
           ))}
+
+          {user?.isPlatformAdmin && (
+            <div className="sidebar-group">
+              <span className="sidebar-label">Administração</span>
+              <NavLink
+                to="/app/admin-escritorios"
+                title={collapsed ? 'Aprovações & Escritórios' : undefined}
+                className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+              >
+                <span className="nav-item-icon" aria-hidden="true">
+                  <Icon name="building" size={18} />
+                </span>
+                <span className="nav-item-text" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, flex: 1, minWidth: 0 }}>
+                  <span className="truncate">Aprovações</span>
+                  {pendingApprovals > 0 && (
+                    <span className="badge badge-red" style={{ padding: '1px 6px', fontSize: '0.68rem' }}>
+                      {pendingApprovals}
+                    </span>
+                  )}
+                </span>
+              </NavLink>
+            </div>
+          )}
         </nav>
 
         <div className="sidebar-footer">

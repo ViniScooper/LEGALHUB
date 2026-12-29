@@ -46,11 +46,15 @@ export function LoginPage() {
 
   const [registerForm, setRegisterForm] = useState({
     firmName: '',
+    cnpj: '',
     name: '',
     oab: '',
+    phone: '',
+    plan: 'Pro',
     email: '',
     password: '',
   });
+  const [submittedRequest, setSubmittedRequest] = useState(null);
 
   useEffect(() => {
     if (isDemoQuery) {
@@ -97,17 +101,31 @@ export function LoginPage() {
     }
     setSubmitting(true);
     try {
-      await register({
+      const res = await register({
         firmName: registerForm.firmName.trim(),
+        cnpj: registerForm.cnpj.trim(),
         name: registerForm.name.trim(),
         oab: registerForm.oab.trim(),
+        phone: registerForm.phone.trim(),
+        plan: registerForm.plan,
         email: registerForm.email.trim(),
         password: registerForm.password,
       });
+      if (res?.pendingApproval) {
+        setSubmittedRequest(
+          res.request || {
+            firmName: registerForm.firmName.trim(),
+            email: registerForm.email.trim(),
+            plan: registerForm.plan,
+          }
+        );
+        toast.info('Solicitação enviada! Aguarde a aprovação do administrador.');
+        return;
+      }
       toast.success('Escritório criado com sucesso!');
       navigate('/app', { replace: true });
     } catch (err) {
-      setError(err.message || 'Não foi possível criar o escritório.');
+      setError(err.message || 'Não foi possível enviar a solicitação.');
     } finally {
       setSubmitting(false);
     }
@@ -189,10 +207,11 @@ export function LoginPage() {
               className={`auth-tab ${mode === 'register' ? 'active' : ''}`}
               onClick={() => {
                 setMode('register');
+                setSubmittedRequest(null);
                 setError('');
               }}
             >
-              Criar Escritório
+              Solicitar Acesso
             </button>
           </div>
 
@@ -274,27 +293,102 @@ export function LoginPage() {
                 </div>
               </div>
             </form>
+          ) : submittedRequest ? (
+            <div className="empty-state" style={{ padding: '24px 12px', gap: 12 }}>
+              <div
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: '50%',
+                  background: 'var(--gold-soft)',
+                  color: 'var(--gold)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name="clock" size={28} />
+              </div>
+              <strong style={{ fontSize: '1.15rem', color: 'var(--text)' }}>
+                Solicitação Recebida — Aguardando Aprovação
+              </strong>
+              <p style={{ fontSize: '0.88rem', color: 'var(--muted)', maxWidth: 400 }}>
+                Recebemos o pedido de cadastro do escritório{' '}
+                <strong style={{ color: 'var(--text)' }}>{submittedRequest.firmName}</strong> para o
+                e-mail <strong style={{ color: 'var(--text)' }}>{submittedRequest.email}</strong>.
+                Assim que o administrador aprovar, você poderá entrar com sua senha.
+              </p>
+              <span className="badge badge-amber">
+                Plano solicitado: {submittedRequest.plan || 'Pro'}
+              </span>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm mt-2"
+                onClick={() => {
+                  setSubmittedRequest(null);
+                  setMode('login');
+                  setLoginForm({ email: submittedRequest.email || '', password: '' });
+                }}
+              >
+                Voltar para o Login
+              </button>
+            </div>
           ) : (
             <form className="form-grid" onSubmit={handleRegisterSubmit}>
-              <div className="field">
-                <label className="label" htmlFor="reg-firm">
-                  Nome do escritório
-                </label>
-                <input
-                  id="reg-firm"
-                  type="text"
-                  className="input"
-                  placeholder="Ex: Silva & Associados Advocacia"
-                  required
-                  value={registerForm.firmName}
-                  onChange={(e) => setRegisterForm((p) => ({ ...p, firmName: e.target.value }))}
-                />
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 10,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'var(--primary-soft)',
+                  border: '1px solid var(--primary-border)',
+                  fontSize: '0.82rem',
+                  color: 'var(--text-soft)',
+                }}
+              >
+                <Icon name="shield" size={16} style={{ color: 'var(--primary)', marginTop: 2 }} />
+                <span>
+                  Novos escritórios passam por <strong>aprovação manual do administrador</strong>{' '}
+                  antes da liberação do acesso.
+                </span>
+              </div>
+
+              <div className="form-row">
+                <div className="field">
+                  <label className="label" htmlFor="reg-firm">
+                    Nome do escritório
+                  </label>
+                  <input
+                    id="reg-firm"
+                    type="text"
+                    className="input"
+                    placeholder="Ex: Silva & Associados Advocacia"
+                    required
+                    value={registerForm.firmName}
+                    onChange={(e) => setRegisterForm((p) => ({ ...p, firmName: e.target.value }))}
+                  />
+                </div>
+                <div className="field">
+                  <label className="label" htmlFor="reg-cnpj">
+                    CNPJ (opcional)
+                  </label>
+                  <input
+                    id="reg-cnpj"
+                    type="text"
+                    className="input"
+                    placeholder="00.000.000/0001-00"
+                    value={registerForm.cnpj}
+                    onChange={(e) => setRegisterForm((p) => ({ ...p, cnpj: e.target.value }))}
+                  />
+                </div>
               </div>
 
               <div className="form-row">
                 <div className="field">
                   <label className="label" htmlFor="reg-name">
-                    Seu nome completo
+                    Nome do responsável
                   </label>
                   <input
                     id="reg-name"
@@ -318,6 +412,37 @@ export function LoginPage() {
                     value={registerForm.oab}
                     onChange={(e) => setRegisterForm((p) => ({ ...p, oab: e.target.value }))}
                   />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="field">
+                  <label className="label" htmlFor="reg-phone">
+                    WhatsApp (opcional)
+                  </label>
+                  <input
+                    id="reg-phone"
+                    type="tel"
+                    className="input"
+                    placeholder="(81) 99999-0000"
+                    value={registerForm.phone}
+                    onChange={(e) => setRegisterForm((p) => ({ ...p, phone: e.target.value }))}
+                  />
+                </div>
+                <div className="field">
+                  <label className="label" htmlFor="reg-plan">
+                    Plano de interesse
+                  </label>
+                  <select
+                    id="reg-plan"
+                    className="select"
+                    value={registerForm.plan}
+                    onChange={(e) => setRegisterForm((p) => ({ ...p, plan: e.target.value }))}
+                  >
+                    <option value="Start">Start</option>
+                    <option value="Pro">Pro</option>
+                    <option value="Enterprise">Enterprise</option>
+                  </select>
                 </div>
               </div>
 
@@ -355,7 +480,7 @@ export function LoginPage() {
               </div>
 
               <button type="submit" className="btn btn-primary btn-lg btn-full" disabled={submitting}>
-                {submitting ? 'Criando ambiente...' : 'Criar Escritório e Acessar →'}
+                {submitting ? 'Enviando solicitação...' : 'Enviar Solicitação de Acesso'}
               </button>
             </form>
           )}

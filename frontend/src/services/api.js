@@ -197,6 +197,17 @@ export const api = {
   getAiHistory: () => request('/api/ai/history'),
   runAiAssist: (data) =>
     request('/api/ai/assist', { method: 'POST', body: data }),
+
+  // Platform Admin (Aprovação & Gestão de Escritórios)
+  getAdminRequests: (params) => request(`/api/admin/requests${toQueryString(params)}`),
+  approveAdminRequest: (id, data = {}) =>
+    request(`/api/admin/requests/${encodeURIComponent(id)}/approve`, { method: 'POST', body: data }),
+  rejectAdminRequest: (id, data = {}) =>
+    request(`/api/admin/requests/${encodeURIComponent(id)}/reject`, { method: 'POST', body: data }),
+  createAdminFirm: (data) =>
+    request('/api/admin/firms', { method: 'POST', body: data }),
+  updateAdminFirm: (id, data) =>
+    request(`/api/admin/firms/${encodeURIComponent(id)}`, { method: 'PATCH', body: data }),
 };
 
 /* ==========================================================================

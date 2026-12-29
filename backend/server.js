@@ -158,17 +158,50 @@ function mapFirm(row) {
   };
 }
 
+function isPlatformAdminEmail(email) {
+  const normalized = String(email || '').trim().toLowerCase();
+  if (!normalized) return false;
+  const list = String(process.env.SUPER_ADMIN_EMAILS || 'admin@legalhub.com.br')
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  return list.includes(normalized);
+}
+
 function mapUser(row) {
   if (!row) return null;
+  const email = col(row, 'EMAIL');
   return {
     id: col(row, 'ID'),
     firmId: col(row, 'FIRM_ID'),
     name: col(row, 'NAME'),
-    email: col(row, 'EMAIL'),
+    email,
     role: col(row, 'ROLE'),
     oab: col(row, 'OAB') || null,
     avatarColor: col(row, 'AVATAR_COLOR') || '#2D5016',
     active: Number(col(row, 'ACTIVE') ?? 1) === 1,
+    isPlatformAdmin: isPlatformAdminEmail(email),
+    createdAt: col(row, 'CREATED_AT'),
+  };
+}
+
+function mapRegistrationRequest(row, reviewerMap = new Map()) {
+  if (!row) return null;
+  const reviewedBy = col(row, 'REVIEWED_BY') || null;
+  return {
+    id: col(row, 'ID'),
+    firmName: col(row, 'FIRM_NAME'),
+    cnpj: col(row, 'CNPJ') || null,
+    name: col(row, 'NAME'),
+    email: col(row, 'EMAIL'),
+    phone: col(row, 'PHONE') || null,
+    oab: col(row, 'OAB') || null,
+    plan: col(row, 'PLAN') || 'Pro',
+    status: col(row, 'STATUS') || 'pending',
+    reviewNotes: col(row, 'REVIEW_NOTES') || '',
+    reviewedBy,
+    reviewedByName: reviewedBy ? reviewerMap.get(reviewedBy) || null : null,
+    reviewedAt: col(row, 'REVIEWED_AT') || null,
     createdAt: col(row, 'CREATED_AT'),
   };
 }
@@ -449,6 +482,13 @@ function requireRole(...allowedRoles) {
   };
 }
 
+function requirePlatformAdmin(req, res, next) {
+  if (!req.user || !req.user.isPlatformAdmin) {
+    return res.status(403).json({ error: 'Acesso restrito ao administrador da plataforma.' });
+  }
+  return next();
+}
+
 // ── 1. Health Check ──────────────────────────────────────────────────
 app.get('/api/health', async (_req, res) => {
   let dbStatus = isOrdsConfigured() ? 'Oracle ATP' : 'Oracle ATP (não configurado)';
@@ -482,6 +522,19 @@ app.post('/api/auth/login', authRateLimit, async (req, res) => {
     { email }
   );
   if (!rows.length) {
+    const reqRows = await executeOracleSql(
+      'SELECT STATUS FROM LGH_REGISTRATION_REQUESTS WHERE LOWER(EMAIL) = :email ORDER BY CREATED_AT DESC FETCH FIRST 1 ROWS ONLY',
+      { email }
+    );
+    if (reqRows.length) {
+      const reqStatus = String(col(reqRows[0], 'STATUS') || '').toLowerCase();
+      if (reqStatus === 'pending') {
+        return res.status(403).json({ error: 'Seu cadastro de escritório está aguardando aprovação do administrador.' });
+      }
+      if (reqStatus === 'rejected') {
+        return res.status(403).json({ error: 'Sua solicitação de cadastro não foi aprovada. Entre em contato com o administrador.' });
+      }
+    }
     return res.status(401).json({ error: 'Credenciais inválidas.' });
   }
 
@@ -513,10 +566,18 @@ app.post('/api/auth/register', authRateLimit, async (req, res) => {
   const email = cleanStr(req.body?.email, 255)?.toLowerCase();
   const password = String(req.body?.password || '');
   const firmName = cleanStr(req.body?.firmName, 255) || `Escritório de ${name || 'Advocacia'}`;
+  const cnpj = cleanStr(req.body?.cnpj, 40);
+  const phone = cleanStr(req.body?.phone, 60);
   const oab = cleanStr(req.body?.oab, 80);
+  const allowedPlans = ['Start', 'Pro', 'Enterprise'];
+  const rawPlan = cleanStr(req.body?.plan, 40) || 'Pro';
+  const plan = allowedPlans.includes(rawPlan) ? rawPlan : 'Pro';
 
   if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: 'Nome e e-mail válidos são obrigatórios.' });
+  }
+  if (!firmName || firmName.length < 3) {
+    return res.status(400).json({ error: 'Informe o nome do escritório.' });
   }
   if (password.length < 6) {
     return res.status(400).json({ error: 'A senha deve ter ao menos 6 caracteres.' });
@@ -530,39 +591,56 @@ app.post('/api/auth/register', authRateLimit, async (req, res) => {
     return res.status(409).json({ error: 'Este e-mail já está cadastrado.' });
   }
 
+  const existingPending = await executeOracleSql(
+    `SELECT ID FROM LGH_REGISTRATION_REQUESTS WHERE LOWER(EMAIL) = :email AND STATUS = 'pending'`,
+    { email }
+  );
+  if (existingPending.length > 0) {
+    return res.status(409).json({
+      error: 'Já existe uma solicitação pendente para este e-mail. Aguarde a aprovação do administrador.',
+    });
+  }
+
   const now = new Date().toISOString();
-  const firmId = crypto.randomUUID();
-  const userId = crypto.randomUUID();
+  const requestId = crypto.randomUUID();
   const passwordHash = await bcrypt.hash(password, 10);
 
   await executeOracleSql(
-    `INSERT INTO LGH_FIRMS (ID, NAME, CNPJ, PLAN, CREATED_AT)
-     VALUES (:id, :name, NULL, 'Pro', :createdAt)`,
-    { id: firmId, name: firmName, createdAt: now }
+    `INSERT INTO LGH_REGISTRATION_REQUESTS (
+       ID, FIRM_NAME, CNPJ, NAME, EMAIL, PHONE, OAB, PASSWORD_HASH, PLAN, STATUS, CREATED_AT
+     ) VALUES (
+       :id, :firmName, :cnpj, :name, :email, :phone, :oab, :passwordHash, :plan, 'pending', :createdAt
+     )`,
+    {
+      id: requestId,
+      firmName,
+      cnpj,
+      name,
+      email,
+      phone,
+      oab,
+      passwordHash,
+      plan,
+      createdAt: now,
+    }
   );
 
-  await executeOracleSql(
-    `INSERT INTO LGH_USERS (ID, FIRM_ID, NAME, EMAIL, PASSWORD_HASH, ROLE, OAB, AVATAR_COLOR, ACTIVE, CREATED_AT)
-     VALUES (:id, :firmId, :name, :email, :passwordHash, 'socio', :oab, '#2D5016', 1, :createdAt)`,
-    { id: userId, firmId, name, email, passwordHash, oab, createdAt: now }
-  );
-
-  const user = {
-    id: userId,
-    firmId,
-    name,
-    email,
-    role: 'socio',
-    oab,
-    avatarColor: '#2D5016',
-    active: true,
-    createdAt: now,
-  };
-  const firm = { id: firmId, name: firmName, cnpj: null, plan: 'Pro', createdAt: now };
-  const token = issueToken(user);
-
-  await logActivity(firmId, userId, 'CADASTRO_ESCRITORIO', 'firm', firmId, `Escritório "${firmName}" criado por ${name}.`);
-  return res.status(201).json({ token, user, firm });
+  return res.status(202).json({
+    pendingApproval: true,
+    message: 'Solicitação enviada com sucesso! Aguarde a aprovação do administrador para acessar o LEGALHUB.',
+    request: {
+      id: requestId,
+      firmName,
+      cnpj,
+      name,
+      email,
+      phone,
+      oab,
+      plan,
+      status: 'pending',
+      createdAt: now,
+    },
+  });
 });
 
 app.get('/api/auth/me', requireAuth, async (req, res) => {
@@ -2083,6 +2161,259 @@ app.get('/api/activity', requireAuth, async (req, res) => {
   ]);
   const userMap = new Map(usersRows.map((u) => [col(u, 'ID'), col(u, 'NAME')]));
   return res.json(rows.map((r) => mapActivity(r, userMap)));
+});
+
+// ── 18. Platform Admin — Aprovação & Gestão de Escritórios ──────────
+app.get('/api/admin/requests', requireAuth, requirePlatformAdmin, async (req, res) => {
+  const statusFilter = cleanStr(req.query?.status, 30)?.toLowerCase();
+  const [allReqRows, firmsRows, usersRows, casesRows] = await Promise.all([
+    executeOracleSql(
+      `SELECT ID, FIRM_NAME, CNPJ, NAME, EMAIL, PHONE, OAB, PLAN, STATUS, REVIEW_NOTES, REVIEWED_BY, REVIEWED_AT, CREATED_AT
+       FROM LGH_REGISTRATION_REQUESTS
+       ORDER BY CREATED_AT DESC`
+    ),
+    executeOracleSql('SELECT ID, NAME, CNPJ, PLAN, CREATED_AT FROM LGH_FIRMS ORDER BY CREATED_AT DESC'),
+    executeOracleSql('SELECT ID, FIRM_ID, NAME FROM LGH_USERS'),
+    executeOracleSql('SELECT ID, FIRM_ID FROM LGH_CASES'),
+  ]);
+
+  const reviewerMap = new Map(usersRows.map((u) => [col(u, 'ID'), col(u, 'NAME')]));
+  const counts = { pending: 0, approved: 0, rejected: 0, total: allReqRows.length };
+  const mappedRequests = allReqRows.map((r) => {
+    const st = String(col(r, 'STATUS') || 'pending').toLowerCase();
+    if (st === 'pending') counts.pending += 1;
+    else if (st === 'approved') counts.approved += 1;
+    else if (st === 'rejected') counts.rejected += 1;
+    return mapRegistrationRequest(r, reviewerMap);
+  });
+
+  const requests =
+    statusFilter && ['pending', 'approved', 'rejected'].includes(statusFilter)
+      ? mappedRequests.filter((r) => String(r.status).toLowerCase() === statusFilter)
+      : mappedRequests;
+
+  const usersCountByFirm = new Map();
+  for (const u of usersRows) {
+    const fid = col(u, 'FIRM_ID');
+    usersCountByFirm.set(fid, (usersCountByFirm.get(fid) || 0) + 1);
+  }
+  const casesCountByFirm = new Map();
+  for (const c of casesRows) {
+    const fid = col(c, 'FIRM_ID');
+    casesCountByFirm.set(fid, (casesCountByFirm.get(fid) || 0) + 1);
+  }
+
+  const firms = firmsRows.map((f) => {
+    const base = mapFirm(f);
+    return {
+      ...base,
+      usersCount: usersCountByFirm.get(base.id) || 0,
+      casesCount: casesCountByFirm.get(base.id) || 0,
+    };
+  });
+
+  return res.json({ requests, counts, firms });
+});
+
+app.post('/api/admin/requests/:id/approve', requireAuth, requirePlatformAdmin, async (req, res) => {
+  const id = cleanStr(req.params.id, 64);
+  const reviewNotes = cleanStr(req.body?.reviewNotes, 1000) || null;
+  const allowedPlans = ['Start', 'Pro', 'Enterprise'];
+  const requestedPlan = cleanStr(req.body?.plan, 40);
+
+  const reqRows = await executeOracleSql(
+    'SELECT * FROM LGH_REGISTRATION_REQUESTS WHERE ID = :id',
+    { id }
+  );
+  if (!reqRows.length) {
+    return res.status(404).json({ error: 'Solicitação não encontrada.' });
+  }
+  const row = reqRows[0];
+  const currentStatus = String(col(row, 'STATUS') || '').toLowerCase();
+  if (currentStatus !== 'pending') {
+    return res.status(400).json({ error: `Esta solicitação já foi processada (${currentStatus}).` });
+  }
+
+  const email = String(col(row, 'EMAIL') || '').toLowerCase();
+  const existingUser = await executeOracleSql(
+    'SELECT ID FROM LGH_USERS WHERE LOWER(EMAIL) = :email',
+    { email }
+  );
+  if (existingUser.length > 0) {
+    return res.status(409).json({ error: 'Já existe um usuário ativo com este e-mail.' });
+  }
+
+  const now = new Date().toISOString();
+  const firmId = crypto.randomUUID();
+  const userId = crypto.randomUUID();
+  const firmName = col(row, 'FIRM_NAME');
+  const cnpj = col(row, 'CNPJ') || null;
+  const plan = requestedPlan && allowedPlans.includes(requestedPlan)
+    ? requestedPlan
+    : (col(row, 'PLAN') || 'Pro');
+  const name = col(row, 'NAME');
+  const oab = col(row, 'OAB') || null;
+  const passwordHash = col(row, 'PASSWORD_HASH');
+
+  await executeOracleSql(
+    `INSERT INTO LGH_FIRMS (ID, NAME, CNPJ, PLAN, CREATED_AT)
+     VALUES (:id, :name, :cnpj, :plan, :createdAt)`,
+    { id: firmId, name: firmName, cnpj, plan, createdAt: now }
+  );
+
+  await executeOracleSql(
+    `INSERT INTO LGH_USERS (ID, FIRM_ID, NAME, EMAIL, PASSWORD_HASH, ROLE, OAB, AVATAR_COLOR, ACTIVE, CREATED_AT)
+     VALUES (:id, :firmId, :name, :email, :passwordHash, 'socio', :oab, '#4f46e5', 1, :createdAt)`,
+    { id: userId, firmId, name, email, passwordHash, oab, createdAt: now }
+  );
+
+  await executeOracleSql(
+    `UPDATE LGH_REGISTRATION_REQUESTS
+     SET STATUS = 'approved', PLAN = :plan, REVIEW_NOTES = :reviewNotes, REVIEWED_BY = :reviewedBy, REVIEWED_AT = :reviewedAt
+     WHERE ID = :id`,
+    { id, plan, reviewNotes, reviewedBy: req.user.id, reviewedAt: now }
+  );
+
+  await logActivity(
+    req.user.firmId,
+    req.user.id,
+    'APROVACAO_ESCRITORIO',
+    'firm',
+    firmId,
+    `Escritório "${firmName}" (${email}) aprovado no plano ${plan}.`
+  );
+  await logActivity(
+    firmId,
+    userId,
+    'CADASTRO_APROVADO',
+    'firm',
+    firmId,
+    `Escritório "${firmName}" ativado pelo administrador.`
+  );
+
+  return res.json({
+    ok: true,
+    firm: { id: firmId, name: firmName, cnpj, plan, createdAt: now },
+    user: { id: userId, firmId, name, email, role: 'socio', oab, active: true, createdAt: now },
+  });
+});
+
+app.post('/api/admin/requests/:id/reject', requireAuth, requirePlatformAdmin, async (req, res) => {
+  const id = cleanStr(req.params.id, 64);
+  const reviewNotes = cleanStr(req.body?.reviewNotes, 1000) || null;
+
+  const reqRows = await executeOracleSql(
+    'SELECT ID, FIRM_NAME, EMAIL, STATUS FROM LGH_REGISTRATION_REQUESTS WHERE ID = :id',
+    { id }
+  );
+  if (!reqRows.length) {
+    return res.status(404).json({ error: 'Solicitação não encontrada.' });
+  }
+  const currentStatus = String(col(reqRows[0], 'STATUS') || '').toLowerCase();
+  if (currentStatus !== 'pending') {
+    return res.status(400).json({ error: `Esta solicitação já foi processada (${currentStatus}).` });
+  }
+
+  const now = new Date().toISOString();
+  await executeOracleSql(
+    `UPDATE LGH_REGISTRATION_REQUESTS
+     SET STATUS = 'rejected', REVIEW_NOTES = :reviewNotes, REVIEWED_BY = :reviewedBy, REVIEWED_AT = :reviewedAt
+     WHERE ID = :id`,
+    { id, reviewNotes, reviewedBy: req.user.id, reviewedAt: now }
+  );
+
+  await logActivity(
+    req.user.firmId,
+    req.user.id,
+    'RECUSA_ESCRITORIO',
+    'request',
+    id,
+    `Solicitação de "${col(reqRows[0], 'FIRM_NAME')}" (${col(reqRows[0], 'EMAIL')}) recusada.`
+  );
+
+  return res.json({ ok: true, id, status: 'rejected', reviewNotes, reviewedAt: now });
+});
+
+app.post('/api/admin/firms', requireAuth, requirePlatformAdmin, async (req, res) => {
+  const firmName = cleanStr(req.body?.firmName, 255);
+  const cnpj = cleanStr(req.body?.cnpj, 40);
+  const allowedPlans = ['Start', 'Pro', 'Enterprise'];
+  const rawPlan = cleanStr(req.body?.plan, 40) || 'Pro';
+  const plan = allowedPlans.includes(rawPlan) ? rawPlan : 'Pro';
+  const name = cleanStr(req.body?.name, 180);
+  const email = cleanStr(req.body?.email, 255)?.toLowerCase();
+  const password = String(req.body?.password || '');
+  const oab = cleanStr(req.body?.oab, 80);
+
+  if (!firmName || firmName.length < 3) {
+    return res.status(400).json({ error: 'Informe o nome do escritório.' });
+  }
+  if (!name || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ error: 'Informe nome e e-mail válidos do sócio titular.' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ error: 'A senha inicial deve ter ao menos 6 caracteres.' });
+  }
+
+  const existing = await executeOracleSql(
+    'SELECT ID FROM LGH_USERS WHERE LOWER(EMAIL) = :email',
+    { email }
+  );
+  if (existing.length > 0) {
+    return res.status(409).json({ error: 'Este e-mail já está cadastrado.' });
+  }
+
+  const now = new Date().toISOString();
+  const firmId = crypto.randomUUID();
+  const userId = crypto.randomUUID();
+  const passwordHash = await bcrypt.hash(password, 10);
+
+  await executeOracleSql(
+    `INSERT INTO LGH_FIRMS (ID, NAME, CNPJ, PLAN, CREATED_AT)
+     VALUES (:id, :name, :cnpj, :plan, :createdAt)`,
+    { id: firmId, name: firmName, cnpj, plan, createdAt: now }
+  );
+
+  await executeOracleSql(
+    `INSERT INTO LGH_USERS (ID, FIRM_ID, NAME, EMAIL, PASSWORD_HASH, ROLE, OAB, AVATAR_COLOR, ACTIVE, CREATED_AT)
+     VALUES (:id, :firmId, :name, :email, :passwordHash, 'socio', :oab, '#4f46e5', 1, :createdAt)`,
+    { id: userId, firmId, name, email, passwordHash, oab, createdAt: now }
+  );
+
+  await logActivity(
+    req.user.firmId,
+    req.user.id,
+    'CRIACAO_ESCRITORIO_ADMIN',
+    'firm',
+    firmId,
+    `Escritório "${firmName}" (${email}) criado diretamente pelo administrador no plano ${plan}.`
+  );
+
+  return res.status(201).json({
+    firm: { id: firmId, name: firmName, cnpj, plan, createdAt: now, usersCount: 1, casesCount: 0 },
+    user: { id: userId, firmId, name, email, role: 'socio', oab, active: true, createdAt: now },
+  });
+});
+
+app.patch('/api/admin/firms/:id', requireAuth, requirePlatformAdmin, async (req, res) => {
+  const id = cleanStr(req.params.id, 64);
+  const rows = await executeOracleSql('SELECT ID, NAME, CNPJ, PLAN, CREATED_AT FROM LGH_FIRMS WHERE ID = :id', { id });
+  if (!rows.length) {
+    return res.status(404).json({ error: 'Escritório não encontrado.' });
+  }
+  const current = mapFirm(rows[0]);
+  const allowedPlans = ['Start', 'Pro', 'Enterprise'];
+  const nextName = req.body?.name !== undefined ? cleanStr(req.body.name, 255) || current.name : current.name;
+  const nextCnpj = req.body?.cnpj !== undefined ? cleanStr(req.body.cnpj, 40) : current.cnpj;
+  const requestedPlan = req.body?.plan !== undefined ? cleanStr(req.body.plan, 40) : current.plan;
+  const nextPlan = allowedPlans.includes(requestedPlan) ? requestedPlan : current.plan;
+
+  await executeOracleSql(
+    `UPDATE LGH_FIRMS SET NAME = :name, CNPJ = :cnpj, PLAN = :plan WHERE ID = :id`,
+    { id, name: nextName, cnpj: nextCnpj, plan: nextPlan }
+  );
+
+  return res.json({ ...current, name: nextName, cnpj: nextCnpj, plan: nextPlan });
 });
 
 // ── 404 & Error Handler (Express 5 compatible) ───────────────────────
