@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment & Secrets
+.env
+**/.env
+.env.*
+*.key
+*.pem
+
+# Build & Logs
+dist/
+**/dist/
+build/
+*.log
+npm-debug.log*
+
+# Local uploads fallback
+uploads/
+**/uploads/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
