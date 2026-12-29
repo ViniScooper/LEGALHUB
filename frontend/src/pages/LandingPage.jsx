@@ -181,8 +181,8 @@ const FAQS = [
     a: 'Sim. Os documentos e prompts do seu escritório operam em ambiente isolado e criptografado, em conformidade com a LGPD e o sigilo profissional da advocacia.',
   },
   {
-    q: 'Posso testar a plataforma antes de contratar?',
-    a: 'Sim! Clique em "Ver Demo ao Vivo" para acessar imediatamente nosso ambiente de demonstração com os 12 módulos e perfis de acesso RBAC (Sócio, Advogada e Estagiário).',
+    q: 'Posso agendar uma apresentação antes de contratar?',
+    a: 'Sim! Preencha o formulário abaixo para agendar uma demonstração guiada ou clique em "Entrar na Plataforma" para solicitar acesso do seu escritório.',
   },
 ];
 
@@ -259,9 +259,6 @@ export function LandingPage() {
             >
               <Icon name={isDark ? 'sun' : 'moon'} size={16} />
             </button>
-            <Link to="/login?demo=1" className="lh-btn lh-btn-ghost lh-btn-sm" onClick={() => setMenuOpen(false)}>
-              Ver Demo ao Vivo
-            </Link>
             <Link to="/login" className="lh-btn lh-btn-primary lh-btn-sm" onClick={() => setMenuOpen(false)}>
               Entrar na Plataforma
             </Link>
@@ -293,9 +290,6 @@ export function LandingPage() {
             <div className="lh-hero-actions">
               <Link to="/login" className="lh-btn lh-btn-primary">
                 Entrar na Plataforma →
-              </Link>
-              <Link to="/login?demo=1" className="lh-btn lh-btn-ghost">
-                Ver Demo ao Vivo
               </Link>
               <a href="#planos" className="lh-btn lh-btn-ghost">
                 Ver Planos
@@ -353,9 +347,9 @@ export function LandingPage() {
                     <li key={h}>{h}</li>
                   ))}
                 </ul>
-                <Link to="/login?demo=1" className="lh-btn lh-btn-primary lh-btn-sm">
-                  Testar {activeModule.name} na demo →
-                </Link>
+                <a href="#demo" className="lh-btn lh-btn-primary lh-btn-sm">
+                  Agendar demonstração de {activeModule.name} →
+                </a>
               </div>
             </div>
           </div>

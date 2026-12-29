@@ -1,47 +1,23 @@
-import { useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { Icon } from '../components/Icons';
-
-const DEMO_ACCOUNTS = [
-  {
-    role: 'Sócio',
-    subtitle: 'Acesso total',
-    email: 'admin@legalhub.com.br',
-    password: 'LegalHub#2026',
-  },
-  {
-    role: 'Advogada',
-    subtitle: 'Operacional',
-    email: 'dra.camila@legalhub.com.br',
-    password: 'Adv#2026',
-  },
-  {
-    role: 'Estagiário',
-    subtitle: 'Consulta & apoio',
-    email: 'lucas.estagio@legalhub.com.br',
-    password: 'Estagio#2026',
-  },
-];
 
 export function LoginPage() {
   const { isAuthenticated, loading: authLoading, login, register } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-
-  const isDemoQuery = searchParams.get('demo') === '1';
 
   const [mode, setMode] = useState('login');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
   const [loginForm, setLoginForm] = useState({
-    email: isDemoQuery ? DEMO_ACCOUNTS[0].email : '',
-    password: isDemoQuery ? DEMO_ACCOUNTS[0].password : '',
+    email: '',
+    password: '',
   });
 
   const [registerForm, setRegisterForm] = useState({
@@ -56,26 +32,9 @@ export function LoginPage() {
   });
   const [submittedRequest, setSubmittedRequest] = useState(null);
 
-  useEffect(() => {
-    if (isDemoQuery) {
-      setMode('login');
-      setLoginForm({
-        email: DEMO_ACCOUNTS[0].email,
-        password: DEMO_ACCOUNTS[0].password,
-      });
-    }
-  }, [isDemoQuery]);
-
   if (!authLoading && isAuthenticated) {
     return <Navigate to="/app" replace />;
   }
-
-  const handleQuickFill = (acc) => {
-    setMode('login');
-    setError('');
-    setLoginForm({ email: acc.email, password: acc.password });
-    toast.info(`Credenciais de ${acc.role} preenchidas. Clique em Entrar.`);
-  };
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -215,12 +174,6 @@ export function LoginPage() {
             </button>
           </div>
 
-          {isDemoQuery && mode === 'login' && (
-            <div className="badge badge-indigo" style={{ width: 'fit-content', padding: '6px 12px', whiteSpace: 'normal' }}>
-              Modo demonstração: credenciais de Sócio pré-preenchidas. Escolha qualquer perfil abaixo.
-            </div>
-          )}
-
           {error && (
             <div
               role="alert"
@@ -275,23 +228,6 @@ export function LoginPage() {
               <button type="submit" className="btn btn-primary btn-lg btn-full" disabled={submitting}>
                 {submitting ? 'Entrando...' : 'Entrar na Plataforma →'}
               </button>
-
-              <div className="auth-demo-box">
-                <span>Acesso rápido Demo (RBAC)</span>
-                <div className="auth-demo-grid">
-                  {DEMO_ACCOUNTS.map((acc) => (
-                    <button
-                      key={acc.email}
-                      type="button"
-                      className="auth-demo-btn"
-                      onClick={() => handleQuickFill(acc)}
-                    >
-                      {acc.role}
-                      <small>{acc.subtitle}</small>
-                    </button>
-                  ))}
-                </div>
-              </div>
             </form>
           ) : submittedRequest ? (
             <div className="empty-state" style={{ padding: '24px 12px', gap: 12 }}>
