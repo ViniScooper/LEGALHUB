@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, formatCurrency, formatDate, formatDateTime } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const CASE_STAGES = [
   { key: 'distribuicao', label: 'Distribuição', badge: 'badge-blue' },
@@ -308,7 +309,7 @@ export default function ProcessesModule() {
             {filteredCases.length} de {cases.length} processo{cases.length === 1 ? '' : 's'} na carteira
           </p>
         </div>
-        <div className="page-actions">
+        <div className="page-actions" style={{ flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => loadData(true)}>
             Atualizar
           </button>
@@ -327,12 +328,9 @@ export default function ProcessesModule() {
       {/* Filtros e Toggle Tabela/Kanban */}
       <div className="toolbar">
         <div className="toolbar-left">
-          <div className="search-box">
+          <div className="search-box" style={{ flex: '1 1 200px', minWidth: 0, maxWidth: '100%' }}>
             <span className="search-box-icon">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-              </svg>
+              <Icon name="search" size={15} />
             </span>
             <input
               type="search"
@@ -345,7 +343,7 @@ export default function ProcessesModule() {
 
           <select
             className="select"
-            style={{ width: 'auto', minWidth: 155 }}
+            style={{ flex: '1 1 140px', maxWidth: '100%', minWidth: 0 }}
             value={areaFilter}
             onChange={(e) => setAreaFilter(e.target.value)}
             aria-label="Filtrar por área"
@@ -358,7 +356,7 @@ export default function ProcessesModule() {
 
           <select
             className="select"
-            style={{ width: 'auto', minWidth: 155 }}
+            style={{ flex: '1 1 140px', maxWidth: '100%', minWidth: 0 }}
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
             aria-label="Filtrar por prioridade"
@@ -537,7 +535,7 @@ export default function ProcessesModule() {
                             <div className="text-xs text-muted font-mono truncate">{item.cnjNumber}</div>
                           )}
                           <div className="kanban-card-meta">
-                            <span className="truncate">{item.clientName || 'Sem cliente'}</span>
+                            <span className="truncate" style={{ minWidth: 0 }}>{item.clientName || 'Sem cliente'}</span>
                             <strong style={{ color: 'var(--text)' }}>{formatCurrency(item.caseValue)}</strong>
                           </div>
                           <div className="text-xs text-muted truncate">
@@ -555,7 +553,7 @@ export default function ProcessesModule() {
                               disabled={stageIdx === 0 || movingId === item.id}
                               onClick={() => handleMoveStage(item, CASE_STAGES[stageIdx - 1].key)}
                             >
-                              ←
+                              <Icon name="arrowRight" size={15} style={{ transform: 'rotate(180deg)' }} />
                             </button>
                             <select
                               className="select"
@@ -576,7 +574,7 @@ export default function ProcessesModule() {
                               disabled={stageIdx === CASE_STAGES.length - 1 || movingId === item.id}
                               onClick={() => handleMoveStage(item, CASE_STAGES[stageIdx + 1].key)}
                             >
-                              →
+                              <Icon name="arrowRight" size={15} />
                             </button>
                           </div>
                         </div>
@@ -598,7 +596,7 @@ export default function ProcessesModule() {
         >
           <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="case-drawer-title">
             <div className="drawer-header">
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="flex items-center gap-2 flex-wrap" style={{ marginBottom: 4 }}>
                   <span className={`badge ${getStageMeta(selectedCase.stage).badge}`}>
                     {getStageMeta(selectedCase.stage).label}
@@ -620,7 +618,7 @@ export default function ProcessesModule() {
                 aria-label="Fechar dossiê"
                 onClick={() => setSelectedCase(null)}
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
 
@@ -795,7 +793,7 @@ export default function ProcessesModule() {
               </div>
             </div>
 
-            <div className="drawer-footer">
+            <div className="drawer-footer" style={{ flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn btn-danger btn-sm"
@@ -840,7 +838,7 @@ export default function ProcessesModule() {
                 aria-label="Fechar"
                 onClick={() => setModalOpen(false)}
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
             <form onSubmit={handleSaveCase} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>

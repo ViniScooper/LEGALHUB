@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const DEMO_ACCOUNTS = [
   {
@@ -26,6 +28,7 @@ const DEMO_ACCOUNTS = [
 
 export function LoginPage() {
   const { isAuthenticated, loading: authLoading, login, register } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const { toast } = useToast();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -148,10 +151,19 @@ export function LoginPage() {
             <li>Portal público de coleta de documentos sem login para o cliente</li>
           </ul>
 
-          <div>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
             <Link to="/" className="lh-btn lh-btn-ghost lh-btn-sm">
               ← Voltar para a página inicial
             </Link>
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon btn-sm"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
+              title={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
+            >
+              <Icon name={isDark ? 'sun' : 'moon'} size={16} />
+            </button>
           </div>
         </div>
 
@@ -196,9 +208,9 @@ export function LoginPage() {
               style={{
                 padding: '10px 14px',
                 borderRadius: 10,
-                background: 'rgba(239, 68, 68, 0.14)',
-                border: '1px solid rgba(239, 68, 68, 0.35)',
-                color: '#fca5a5',
+                background: 'var(--red-soft)',
+                border: '1px solid var(--red-border)',
+                color: 'var(--red)',
                 fontSize: '0.85rem',
                 fontWeight: 500,
               }}
@@ -210,14 +222,13 @@ export function LoginPage() {
           {mode === 'login' ? (
             <form className="form-grid" onSubmit={handleLoginSubmit}>
               <div className="field">
-                <label className="label" htmlFor="login-email" style={{ color: '#cbd5e1' }}>
+                <label className="label" htmlFor="login-email">
                   E-mail profissional
                 </label>
                 <input
                   id="login-email"
                   type="email"
                   className="input"
-                  style={{ background: 'rgba(7,11,20,0.75)', color: '#f8fafc', borderColor: 'rgba(255,255,255,0.14)' }}
                   placeholder="voce@seuescritorio.com.br"
                   autoComplete="email"
                   required
@@ -227,14 +238,13 @@ export function LoginPage() {
               </div>
 
               <div className="field">
-                <label className="label" htmlFor="login-password" style={{ color: '#cbd5e1' }}>
+                <label className="label" htmlFor="login-password">
                   Senha
                 </label>
                 <input
                   id="login-password"
                   type="password"
                   className="input"
-                  style={{ background: 'rgba(7,11,20,0.75)', color: '#f8fafc', borderColor: 'rgba(255,255,255,0.14)' }}
                   placeholder="••••••••"
                   autoComplete="current-password"
                   required
@@ -267,14 +277,13 @@ export function LoginPage() {
           ) : (
             <form className="form-grid" onSubmit={handleRegisterSubmit}>
               <div className="field">
-                <label className="label" htmlFor="reg-firm" style={{ color: '#cbd5e1' }}>
+                <label className="label" htmlFor="reg-firm">
                   Nome do escritório
                 </label>
                 <input
                   id="reg-firm"
                   type="text"
                   className="input"
-                  style={{ background: 'rgba(7,11,20,0.75)', color: '#f8fafc', borderColor: 'rgba(255,255,255,0.14)' }}
                   placeholder="Ex: Silva & Associados Advocacia"
                   required
                   value={registerForm.firmName}
@@ -284,14 +293,13 @@ export function LoginPage() {
 
               <div className="form-row">
                 <div className="field">
-                  <label className="label" htmlFor="reg-name" style={{ color: '#cbd5e1' }}>
+                  <label className="label" htmlFor="reg-name">
                     Seu nome completo
                   </label>
                   <input
                     id="reg-name"
                     type="text"
                     className="input"
-                    style={{ background: 'rgba(7,11,20,0.75)', color: '#f8fafc', borderColor: 'rgba(255,255,255,0.14)' }}
                     placeholder="Dr(a). Nome Sobrenome"
                     required
                     value={registerForm.name}
@@ -299,14 +307,13 @@ export function LoginPage() {
                   />
                 </div>
                 <div className="field">
-                  <label className="label" htmlFor="reg-oab" style={{ color: '#cbd5e1' }}>
+                  <label className="label" htmlFor="reg-oab">
                     OAB (opcional)
                   </label>
                   <input
                     id="reg-oab"
                     type="text"
                     className="input"
-                    style={{ background: 'rgba(7,11,20,0.75)', color: '#f8fafc', borderColor: 'rgba(255,255,255,0.14)' }}
                     placeholder="Ex: OAB/SP 123.456"
                     value={registerForm.oab}
                     onChange={(e) => setRegisterForm((p) => ({ ...p, oab: e.target.value }))}
@@ -315,14 +322,13 @@ export function LoginPage() {
               </div>
 
               <div className="field">
-                <label className="label" htmlFor="reg-email" style={{ color: '#cbd5e1' }}>
+                <label className="label" htmlFor="reg-email">
                   E-mail profissional
                 </label>
                 <input
                   id="reg-email"
                   type="email"
                   className="input"
-                  style={{ background: 'rgba(7,11,20,0.75)', color: '#f8fafc', borderColor: 'rgba(255,255,255,0.14)' }}
                   placeholder="socio@seuescritorio.com.br"
                   autoComplete="email"
                   required
@@ -332,14 +338,13 @@ export function LoginPage() {
               </div>
 
               <div className="field">
-                <label className="label" htmlFor="reg-password" style={{ color: '#cbd5e1' }}>
+                <label className="label" htmlFor="reg-password">
                   Crie uma senha
                 </label>
                 <input
                   id="reg-password"
                   type="password"
                   className="input"
-                  style={{ background: 'rgba(7,11,20,0.75)', color: '#f8fafc', borderColor: 'rgba(255,255,255,0.14)' }}
                   placeholder="Mínimo 6 caracteres"
                   autoComplete="new-password"
                   minLength={6}

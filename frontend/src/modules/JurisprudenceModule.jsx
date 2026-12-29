@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, formatDate } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const TRIBUNALS = ['Todos', 'STF', 'STJ', 'TST', 'TJPE', 'TRF5', 'TJSP'];
 const CREATE_TRIBUNALS = ['STF', 'STJ', 'TST', 'TJPE', 'TRF5', 'TJSP'];
@@ -199,17 +200,18 @@ export default function JurisprudenceModule() {
             className="btn btn-primary"
             onClick={() => setModalOpen(true)}
           >
-            + Salvar Nova Tese
+            <Icon name="plus" size={16} />
+            <span>Salvar Nova Tese</span>
           </button>
         </div>
       </div>
 
       {/* Quick Summary Pills */}
-      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
+      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(180px, 100%), 1fr))' }}>
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Precedentes no Filtro</span>
-            <span className="kpi-icon">⚖️</span>
+            <span className="kpi-icon"><Icon name="scales" size={18} /></span>
           </div>
           <div className="kpi-value">{stats.total}</div>
           <div className="kpi-meta">Ementas e súmulas indexadas</div>
@@ -217,7 +219,7 @@ export default function JurisprudenceModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Teses Favoritas</span>
-            <span className="kpi-icon" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}>★</span>
+            <span className="kpi-icon" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}><Icon name="starFilled" size={18} /></span>
           </div>
           <div className="kpi-value">{stats.favorites}</div>
           <div className="kpi-meta">Acesso rápido para peças recorrentes</div>
@@ -225,7 +227,7 @@ export default function JurisprudenceModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Tribunais Representados</span>
-            <span className="kpi-icon" style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}>🏛️</span>
+            <span className="kpi-icon" style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}><Icon name="landmark" size={18} /></span>
           </div>
           <div className="kpi-value">{stats.courts}</div>
           <div className="kpi-meta">Superiores, regionais e estaduais</div>
@@ -234,14 +236,11 @@ export default function JurisprudenceModule() {
 
       {/* Filter Toolbar */}
       <div className="card mb-4" style={{ padding: '14px 16px' }}>
-        <div className="toolbar" style={{ marginBottom: 12 }}>
+        <div className="toolbar" style={{ marginBottom: 12, flexWrap: 'wrap', gap: 10 }}>
           <div className="toolbar-left">
-            <div className="search-box" style={{ maxWidth: 440 }}>
+            <div className="search-box" style={{ width: '100%', maxWidth: 440, minWidth: 0 }}>
               <span className="search-box-icon" aria-hidden="true">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
+                <Icon name="search" size={15} />
               </span>
               <input
                 type="search"
@@ -266,7 +265,7 @@ export default function JurisprudenceModule() {
                 />
                 <span className="switch-slider" />
               </span>
-              <span>Somente Favoritas (★)</span>
+              <span className="flex items-center gap-1"><span>Somente Favoritas</span><Icon name="starFilled" size={15} style={{ color: 'var(--gold)' }} /></span>
             </label>
           </div>
         </div>
@@ -296,7 +295,7 @@ export default function JurisprudenceModule() {
         </div>
       ) : items.length === 0 ? (
         <div className="card empty-state">
-          <span className="empty-state-icon">📚</span>
+          <span className="empty-state-icon" style={{ color: 'var(--primary)', display: 'inline-flex' }}><Icon name="book" size={20} /></span>
           <strong>Nenhuma jurisprudência encontrada</strong>
           <p>
             Ajuste os filtros de tribunal/busca ou salve uma nova tese para montar a biblioteca jurídica do escritório.
@@ -306,7 +305,8 @@ export default function JurisprudenceModule() {
             className="btn btn-primary btn-sm mt-2"
             onClick={() => setModalOpen(true)}
           >
-            + Salvar Nova Tese
+            <Icon name="plus" size={15} />
+            <span>Salvar Nova Tese</span>
           </button>
         </div>
       ) : (
@@ -322,14 +322,15 @@ export default function JurisprudenceModule() {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 12,
-                  borderColor: item.favorite ? 'rgba(245, 158, 11, 0.35)' : 'var(--border)',
+                  minWidth: 0,
+                  borderColor: item.favorite ? 'var(--gold)' : 'var(--border)',
                 }}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center flex-wrap gap-2">
+                <div className="flex items-start justify-between flex-wrap gap-2">
+                  <div className="flex items-center flex-wrap gap-2" style={{ minWidth: 0 }}>
                     <span className={`badge ${courtBadge}`}>{item.tribunal || 'TRIB'}</span>
                     {item.processRef && (
-                      <span className="text-xs font-mono text-soft">{item.processRef}</span>
+                      <span className="text-xs font-mono text-soft" style={{ overflowWrap: 'anywhere' }}>{item.processRef}</span>
                     )}
                   </div>
                   <button
@@ -340,9 +341,7 @@ export default function JurisprudenceModule() {
                     disabled={togglingId === item.id}
                     onClick={() => handleToggleFavorite(item)}
                   >
-                    <span style={{ fontSize: '1.05rem', lineHeight: 1 }}>
-                      {item.favorite ? '★' : '☆'}
-                    </span>
+                    <Icon name={item.favorite ? 'starFilled' : 'star'} size={17} />
                   </button>
                 </div>
 
@@ -354,6 +353,7 @@ export default function JurisprudenceModule() {
                       fontWeight: 700,
                       color: 'var(--text)',
                       marginBottom: 4,
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {item.theme}
@@ -382,6 +382,7 @@ export default function JurisprudenceModule() {
                       border: '1px solid var(--border)',
                       color: 'var(--muted)',
                       lineHeight: 1.5,
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {item.citation}
@@ -411,7 +412,8 @@ export default function JurisprudenceModule() {
                     className="btn btn-secondary btn-sm"
                     onClick={() => handleCopyCitation(item)}
                   >
-                    📋 Copiar Citação
+                    <Icon name="copy" size={15} />
+                    <span>Copiar Citação</span>
                   </button>
                   <button
                     type="button"
@@ -447,7 +449,7 @@ export default function JurisprudenceModule() {
                 onClick={() => setModalOpen(false)}
                 aria-label="Fechar modal"
               >
-                ×
+                <Icon name="x" size={18} />
               </button>
             </div>
 

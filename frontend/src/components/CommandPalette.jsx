@@ -1,20 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
+import { Icon } from './Icons';
 
 const MODULE_SHORTCUTS = [
-  { id: 'dashboard', label: 'Dashboard', sub: 'Visão geral executiva', path: '/app', icon: '📊' },
-  { id: 'processos', label: 'Processos', sub: 'Gestão processual', path: '/app/processos', icon: '⚖️' },
-  { id: 'clientes', label: 'Clientes', sub: 'CRM jurídico', path: '/app/clientes', icon: '👥' },
-  { id: 'prazos', label: 'Prazos', sub: 'Agenda e alertas', path: '/app/prazos', icon: '⏰' },
-  { id: 'documentos', label: 'Documentos', sub: 'GED e coleta', path: '/app/documentos', icon: '📁' },
-  { id: 'financeiro', label: 'Financeiro', sub: 'Honorários e caixa', path: '/app/financeiro', icon: '💰' },
-  { id: 'calculos', label: 'Cálculos', sub: 'Memória de cálculo', path: '/app/calculos', icon: '🧮' },
-  { id: 'equipe', label: 'Equipe', sub: 'Colaboradores e RBAC', path: '/app/equipe', icon: '🛡️' },
-  { id: 'legal-ai', label: 'Legal AI', sub: 'Assistente inteligente', path: '/app/legal-ai', icon: '✨' },
-  { id: 'jurisprudencia', label: 'Jurisprudência', sub: 'Precedentes e teses', path: '/app/jurisprudencia', icon: '📚' },
-  { id: 'automacoes', label: 'Automações', sub: 'Fluxos automáticos', path: '/app/automacoes', icon: '⚡' },
-  { id: 'analytics', label: 'Analytics', sub: 'BI e indicadores', path: '/app/analytics', icon: '📈' },
+  { id: 'dashboard', label: 'Dashboard', sub: 'Visão geral executiva', path: '/app', icon: 'dashboard' },
+  { id: 'processos', label: 'Processos', sub: 'Gestão processual', path: '/app/processos', icon: 'scales' },
+  { id: 'clientes', label: 'Clientes', sub: 'CRM jurídico', path: '/app/clientes', icon: 'users' },
+  { id: 'prazos', label: 'Prazos', sub: 'Agenda e alertas', path: '/app/prazos', icon: 'clock' },
+  { id: 'documentos', label: 'Documentos', sub: 'GED e coleta', path: '/app/documentos', icon: 'folder' },
+  { id: 'financeiro', label: 'Financeiro', sub: 'Honorários e caixa', path: '/app/financeiro', icon: 'wallet' },
+  { id: 'calculos', label: 'Cálculos', sub: 'Memória de cálculo', path: '/app/calculos', icon: 'calculator' },
+  { id: 'equipe', label: 'Equipe', sub: 'Colaboradores e RBAC', path: '/app/equipe', icon: 'shield' },
+  { id: 'legal-ai', label: 'Legal AI', sub: 'Assistente inteligente', path: '/app/legal-ai', icon: 'sparkles' },
+  { id: 'jurisprudencia', label: 'Jurisprudência', sub: 'Precedentes e teses', path: '/app/jurisprudencia', icon: 'book' },
+  { id: 'automacoes', label: 'Automações', sub: 'Fluxos automáticos', path: '/app/automacoes', icon: 'zap' },
+  { id: 'analytics', label: 'Analytics', sub: 'BI e indicadores', path: '/app/analytics', icon: 'trending' },
 ];
 
 function normalizeSearchResults(data) {
@@ -97,7 +98,7 @@ export function CommandPalette({ open, onClose }) {
       items.push({
         group: 'Clientes',
         key: `client-${c.id}`,
-        icon: '👥',
+        icon: 'users',
         label: c.name || c.nome || 'Cliente',
         sub: c.email || c.document || c.cpf_cnpj || 'CRM',
         path: `/app/clientes?q=${encodeURIComponent(c.name || c.nome || '')}`,
@@ -108,7 +109,7 @@ export function CommandPalette({ open, onClose }) {
       items.push({
         group: 'Processos',
         key: `case-${c.id}`,
-        icon: '⚖️',
+        icon: 'scales',
         label: c.title || c.cnj || 'Processo',
         sub: c.cnj || c.court || c.status || 'Processo',
         path: `/app/processos?q=${encodeURIComponent(c.cnj || c.title || '')}`,
@@ -119,7 +120,7 @@ export function CommandPalette({ open, onClose }) {
       items.push({
         group: 'Prazos',
         key: `deadline-${d.id}`,
-        icon: '⏰',
+        icon: 'clock',
         label: d.title || 'Prazo',
         sub: d.due_date || d.dueDate || 'Agenda',
         path: `/app/prazos?q=${encodeURIComponent(d.title || '')}`,
@@ -130,7 +131,7 @@ export function CommandPalette({ open, onClose }) {
       items.push({
         group: 'Documentos',
         key: `doc-${doc.id}`,
-        icon: '📁',
+        icon: 'folder',
         label: doc.title || doc.name || doc.filename || 'Documento',
         sub: doc.category || doc.type || 'GED',
         path: `/app/documentos?q=${encodeURIComponent(doc.title || doc.name || '')}`,
@@ -216,7 +217,7 @@ export function CommandPalette({ open, onClose }) {
         <div className="cmd-list">
           {flatItems.length === 0 ? (
             <div className="empty-state" style={{ padding: '28px 16px' }}>
-              <span className="empty-state-icon">🔎</span>
+              <span className="empty-state-icon"><Icon name="search" size={28} /></span>
               <strong>Nenhum resultado encontrado</strong>
               <p>Tente outro termo como nome do cliente, número CNJ ou nome de um módulo.</p>
             </div>
@@ -233,7 +234,7 @@ export function CommandPalette({ open, onClose }) {
                     onClick={() => selectItem(item)}
                   >
                     <span className="cmd-item-main">
-                      <span>{item.icon}</span>
+                      <Icon name={item.icon} size={16} />
                       <span className="truncate">{item.label}</span>
                     </span>
                     <span className="cmd-item-sub">{item.sub}</span>

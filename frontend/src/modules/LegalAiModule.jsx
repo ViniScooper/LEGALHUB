@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, formatDate, formatDateTime } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const TASK_MODES = [
   {
     id: 'resumo',
-    icon: '📄',
+    icon: 'fileText',
     label: 'Resumo de Peça / Autos',
     shortLabel: 'Resumo',
     description: 'Síntese executiva dos fatos, teses, decisões e próximos passos processuais.',
@@ -24,7 +25,7 @@ const TASK_MODES = [
   },
   {
     id: 'clausulas',
-    icon: '🛡️',
+    icon: 'shield',
     label: 'Revisão de Cláusulas de Risco',
     shortLabel: 'Cláusulas',
     description: 'Identifica cláusulas abusivas, multas desproporcionais, omissões e riscos LGPD.',
@@ -42,7 +43,7 @@ const TASK_MODES = [
   },
   {
     id: 'prazos',
-    icon: '⏳',
+    icon: 'hourglass',
     label: 'Extração de Prazos',
     shortLabel: 'Prazos',
     description: 'Interpreta intimações/publicações, estima contagem em dias úteis e sugere alerta fatal.',
@@ -60,7 +61,7 @@ const TASK_MODES = [
   },
   {
     id: 'rascunho',
-    icon: '✍️',
+    icon: 'penTool',
     label: 'Rascunho de Petição / Notificação',
     shortLabel: 'Rascunho',
     description: 'Gera estrutura pronta de petições, notificações extrajudiciais e manifestações.',
@@ -280,7 +281,7 @@ function FormattedMarkdown({ text }) {
     return nodes;
   }, [text]);
 
-  return <div>{blocks}</div>;
+  return <div style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{blocks}</div>;
 }
 
 export default function LegalAiModule() {
@@ -473,6 +474,8 @@ export default function LegalAiModule() {
                 textAlign: 'left',
                 cursor: 'pointer',
                 padding: '15px 16px',
+                minWidth: 0,
+                width: '100%',
                 borderColor: isActive ? 'var(--primary)' : 'var(--border)',
                 background: isActive ? 'var(--primary-soft)' : 'var(--surface)',
                 boxShadow: isActive ? '0 0 0 1px var(--primary-border)' : 'var(--shadow-sm)',
@@ -481,7 +484,7 @@ export default function LegalAiModule() {
               aria-pressed={isActive}
             >
               <div className="flex items-center justify-between gap-2 mb-2">
-                <span style={{ fontSize: '1.25rem' }} aria-hidden="true">{m.icon}</span>
+                <span style={{ color: isActive ? 'var(--primary)' : 'var(--text-soft)', display: 'inline-flex' }} aria-hidden="true"><Icon name={m.icon} size={20} /></span>
                 {isActive && <span className="badge badge-indigo">Selecionado</span>}
               </div>
               <div
@@ -516,18 +519,22 @@ export default function LegalAiModule() {
         <style>{`
           @media (max-width: 1080px) {
             .legal-ai-layout {
-              grid-template-columns: 1fr !important;
+              grid-template-columns: minmax(0, 1fr) !important;
+            }
+            .legal-ai-history {
+              position: static !important;
             }
           }
         `}</style>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
           {/* Input Card */}
-          <form className="card" onSubmit={handleAnalyze}>
-            <div className="card-header">
+          <form className="card" onSubmit={handleAnalyze} style={{ minWidth: 0 }}>
+            <div className="card-header" style={{ flexWrap: 'wrap', gap: 10 }}>
               <div>
-                <h2 className="card-title">
-                  {currentMode.icon} {currentMode.label}
+                <h2 className="card-title flex items-center gap-2" style={{ flexWrap: 'wrap' }}>
+                  <Icon name={currentMode.icon} size={18} style={{ color: 'var(--primary)' }} />
+                  <span>{currentMode.label}</span>
                 </h2>
                 <p className="card-subtitle">
                   Vincule um processo real para enriquecer o contexto da análise.
@@ -570,9 +577,11 @@ export default function LegalAiModule() {
                       key={idx}
                       type="button"
                       className="btn btn-secondary btn-sm"
+                      style={{ whiteSpace: 'normal', textAlign: 'left', maxWidth: '100%' }}
                       onClick={() => setPrompt(ex.text)}
                     >
-                      ✨ {ex.label}
+                      <Icon name="sparkles" size={15} />
+                      <span>{ex.label}</span>
                     </button>
                   ))}
                 </div>
@@ -617,7 +626,7 @@ export default function LegalAiModule() {
                       Analisando com Legal AI...
                     </>
                   ) : (
-                    <>⚡ Analisar com Legal AI</>
+                    <><Icon name="zap" size={16} /><span>Analisar com Legal AI</span></>
                   )}
                 </button>
               </div>
@@ -625,7 +634,7 @@ export default function LegalAiModule() {
           </form>
 
           {/* Response Card */}
-          <div ref={resultRef}>
+          <div ref={resultRef} style={{ minWidth: 0 }}>
             {running && !activeResult && (
               <div className="card loading-state">
                 <div className="spinner" />
@@ -634,8 +643,8 @@ export default function LegalAiModule() {
             )}
 
             {activeResult && (
-              <div className="card" style={{ borderColor: 'var(--primary-border)' }}>
-                <div className="card-header">
+              <div className="card" style={{ borderColor: 'var(--primary-border)', minWidth: 0 }}>
+                <div className="card-header" style={{ flexWrap: 'wrap', gap: 10 }}>
                   <div style={{ minWidth: 0 }}>
                     <div className="flex items-center flex-wrap gap-2 mb-1">
                       <h3 className="card-title">Resultado da Análise</h3>
@@ -656,7 +665,8 @@ export default function LegalAiModule() {
                     className="btn btn-secondary btn-sm"
                     onClick={handleCopyResponse}
                   >
-                    📋 Copiar Resposta
+                    <Icon name="copy" size={15} />
+                    <span>Copiar Resposta</span>
                   </button>
                 </div>
 
@@ -669,7 +679,7 @@ export default function LegalAiModule() {
                       borderRadius: 'var(--radius)',
                       background: isDeadlineApproved ? 'var(--green-soft)' : 'var(--gold-soft)',
                       border: `1px solid ${
-                        isDeadlineApproved ? 'rgba(16, 185, 129, 0.38)' : 'rgba(245, 158, 11, 0.42)'
+                        isDeadlineApproved ? 'var(--green)' : 'var(--gold)'
                       }`,
                       display: 'flex',
                       flexWrap: 'wrap',
@@ -678,12 +688,16 @@ export default function LegalAiModule() {
                       gap: 14,
                     }}
                   >
-                    <div style={{ minWidth: 200, flex: 1 }}>
+                    <div style={{ minWidth: 0, flex: '1 1 200px' }}>
                       <div className="flex items-center flex-wrap gap-2 mb-1">
                         <span
                           className={`badge ${isDeadlineApproved ? 'badge-green' : 'badge-amber'}`}
                         >
-                          {isDeadlineApproved ? '✓ Prazo Aprovado' : '⚠️ Sugestão de Prazo (Human-in-the-Loop)'}
+                          {isDeadlineApproved ? (
+                            <><Icon name="check" size={15} /><span>Prazo Aprovado</span></>
+                          ) : (
+                            <><Icon name="alertTriangle" size={15} /><span>Sugestão de Prazo (Human-in-the-Loop)</span></>
+                          )}
                         </span>
                         <span
                           className={`badge ${
@@ -705,13 +719,14 @@ export default function LegalAiModule() {
                         {activeResult.suggestedDeadline.title}
                       </strong>
                       <div className="text-xs text-soft mt-1 flex flex-wrap gap-3">
-                        <span>📅 Data sugerida: <strong>{formatDate(activeResult.suggestedDeadline.dueDate)}</strong></span>
-                        <span>
-                          🏷️ Tipo:{' '}
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icon name="calendar" size={15} /><span>Data sugerida: <strong>{formatDate(activeResult.suggestedDeadline.dueDate)}</strong></span></span>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <Icon name="tag" size={15} />
+                          <span>Tipo:{' '}
                           <strong>
                             {DEADLINE_TYPE_LABELS[activeResult.suggestedDeadline.deadlineType] ||
                               activeResult.suggestedDeadline.deadlineType}
-                          </strong>
+                          </strong></span>
                         </span>
                       </div>
                     </div>
@@ -723,14 +738,14 @@ export default function LegalAiModule() {
                       disabled={creatingDeadline || isDeadlineApproved}
                     >
                       {isDeadlineApproved ? (
-                        '✓ Criado na agenda'
+                        (<><Icon name="check" size={15} /><span>Criado na agenda</span></>)
                       ) : creatingDeadline ? (
                         <>
                           <span className="spinner spinner-sm" />
                           Salvando...
                         </>
                       ) : (
-                        '✓ Aprovar e criar prazo'
+                        (<><Icon name="check" size={15} /><span>Aprovar e criar prazo</span></>)
                       )}
                     </button>
                   </div>
@@ -760,7 +775,7 @@ export default function LegalAiModule() {
         </div>
 
         {/* History Sidebar */}
-        <aside className="card" style={{ position: 'sticky', top: 82 }}>
+        <aside className="card legal-ai-history" style={{ position: 'sticky', top: 82, minWidth: 0 }}>
           <div className="card-header">
             <div>
               <h2 className="card-title">Histórico de Análises</h2>
@@ -775,7 +790,7 @@ export default function LegalAiModule() {
             </div>
           ) : history.length === 0 ? (
             <div className="empty-state" style={{ padding: '28px 12px' }}>
-              <span className="empty-state-icon">🧠</span>
+              <span className="empty-state-icon" style={{ color: 'var(--primary)', display: 'inline-flex' }}><Icon name="cpu" size={20} /></span>
               <strong>Nenhuma análise ainda</strong>
               <p>Suas consultas à Legal AI ficarão salvas aqui para reabertura rápida.</p>
             </div>
@@ -799,6 +814,7 @@ export default function LegalAiModule() {
                     onClick={() => handleOpenHistoryItem(item)}
                     style={{
                       width: '100%',
+                      minWidth: 0,
                       textAlign: 'left',
                       padding: '11px 12px',
                       borderRadius: 'var(--radius)',
@@ -832,8 +848,9 @@ export default function LegalAiModule() {
                       {item.prompt || 'Consulta sem título'}
                     </div>
                     {item.caseTitle && (
-                      <div className="text-xs text-muted truncate">
-                        📁 {item.caseTitle}
+                      <div className="text-xs text-muted flex items-center gap-1" style={{ minWidth: 0 }}>
+                        <Icon name="folder" size={15} />
+                        <span className="truncate">{item.caseTitle}</span>
                       </div>
                     )}
                   </button>

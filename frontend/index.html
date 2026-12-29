@@ -1,9 +1,19 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="light">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LEGALHUB — Everything for Legal Operations</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('legalhub_theme');
+          document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
     <meta
       name="description"
       content="Seu escritório. Um só lugar. Gestão, inteligência artificial, processos, clientes, documentos, prazos, cálculos, financeiro e analytics em uma única plataforma."

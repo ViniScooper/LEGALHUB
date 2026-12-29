@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useTheme } from '../context/ThemeContext';
+import { Icon } from '../components/Icons';
 
 const WHATSAPP_NUMBER = '5581995126839';
 
 const HUB_MODULES = [
   {
     id: 'dashboard',
-    icon: '📊',
+    icon: 'dashboard',
     name: 'Dashboard',
     sub: 'Visão geral',
     color: '#6366f1',
@@ -15,7 +17,7 @@ const HUB_MODULES = [
   },
   {
     id: 'processos',
-    icon: '⚖️',
+    icon: 'scales',
     name: 'Processos',
     sub: 'Gestão processual',
     color: '#0ea5e9',
@@ -24,7 +26,7 @@ const HUB_MODULES = [
   },
   {
     id: 'clientes',
-    icon: '👥',
+    icon: 'users',
     name: 'Clientes',
     sub: 'CRM jurídico',
     color: '#10b981',
@@ -33,7 +35,7 @@ const HUB_MODULES = [
   },
   {
     id: 'documentos',
-    icon: '📁',
+    icon: 'folder',
     name: 'Documentos',
     sub: 'GED e contratos',
     color: '#f59e0b',
@@ -42,7 +44,7 @@ const HUB_MODULES = [
   },
   {
     id: 'legal-ai',
-    icon: '✨',
+    icon: 'sparkles',
     name: 'Legal AI',
     sub: 'Assistente inteligente',
     color: '#a855f7',
@@ -51,7 +53,7 @@ const HUB_MODULES = [
   },
   {
     id: 'prazos',
-    icon: '⏰',
+    icon: 'clock',
     name: 'Prazos',
     sub: 'Agenda e alertas',
     color: '#ef4444',
@@ -60,7 +62,7 @@ const HUB_MODULES = [
   },
   {
     id: 'calculos',
-    icon: '🧮',
+    icon: 'calculator',
     name: 'Cálculos',
     sub: 'Cálculos jurídicos',
     color: '#14b8a6',
@@ -69,7 +71,7 @@ const HUB_MODULES = [
   },
   {
     id: 'financeiro',
-    icon: '💰',
+    icon: 'wallet',
     name: 'Financeiro',
     sub: 'Honorários e caixa',
     color: '#22c55e',
@@ -78,7 +80,7 @@ const HUB_MODULES = [
   },
   {
     id: 'jurisprudencia',
-    icon: '📚',
+    icon: 'book',
     name: 'Jurisprudência',
     sub: 'Pesquisa jurídica',
     color: '#3b82f6',
@@ -87,7 +89,7 @@ const HUB_MODULES = [
   },
   {
     id: 'automacoes',
-    icon: '⚡',
+    icon: 'zap',
     name: 'Automações',
     sub: 'Fluxos de trabalho',
     color: '#eab308',
@@ -96,7 +98,7 @@ const HUB_MODULES = [
   },
   {
     id: 'equipe',
-    icon: '🛡️',
+    icon: 'shield',
     name: 'Equipe',
     sub: 'Colaboradores',
     color: '#ec4899',
@@ -105,7 +107,7 @@ const HUB_MODULES = [
   },
   {
     id: 'analytics',
-    icon: '📈',
+    icon: 'trending',
     name: 'Analytics',
     sub: 'Indicadores',
     color: '#8b5cf6',
@@ -185,6 +187,7 @@ const FAQS = [
 ];
 
 export function LandingPage() {
+  const { isDark, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedId, setSelectedId] = useState('dashboard');
   const [openFaq, setOpenFaq] = useState(0);
@@ -247,6 +250,15 @@ export function LandingPage() {
             <a href="#ecossistema" onClick={() => setMenuOpen(false)}>12 Módulos</a>
             <a href="#planos" onClick={() => setMenuOpen(false)}>Planos</a>
             <a href="#faq" onClick={() => setMenuOpen(false)}>Dúvidas</a>
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon btn-sm"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
+              title={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
+            >
+              <Icon name={isDark ? 'sun' : 'moon'} size={16} />
+            </button>
             <Link to="/login?demo=1" className="lh-btn lh-btn-ghost lh-btn-sm" onClick={() => setMenuOpen(false)}>
               Ver Demo ao Vivo
             </Link>
@@ -310,7 +322,9 @@ export function LandingPage() {
                     style={{ '--mod-color': mod.color }}
                     onClick={() => setSelectedId(mod.id)}
                   >
-                    <span className="lh-tile-icon">{mod.icon}</span>
+                    <span className="lh-tile-icon" style={{ color: mod.color }}>
+                      <Icon name={mod.icon} size={22} strokeWidth={1.85} />
+                    </span>
                     <strong>{mod.name}</strong>
                     <span>{mod.sub}</span>
                   </button>
@@ -322,7 +336,9 @@ export function LandingPage() {
             <div className="lh-module-inspector" style={{ '--mod-color': activeModule.color }}>
               <div className="lh-inspector-main">
                 <div className="lh-inspector-head">
-                  <span className="lh-inspector-icon">{activeModule.icon}</span>
+                  <span className="lh-inspector-icon" style={{ color: activeModule.color }}>
+                    <Icon name={activeModule.icon} size={22} strokeWidth={1.85} />
+                  </span>
                   <div>
                     <span className="lh-inspector-sub">{activeModule.sub}</span>
                     <h3>{activeModule.name}</h3>

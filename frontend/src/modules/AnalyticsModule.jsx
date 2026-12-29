@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, formatCurrency, STAGE_LABELS } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const AREA_COLORS = [
   'linear-gradient(90deg, #4f46e5, #6366f1)',
@@ -64,8 +65,8 @@ function SlaDonutChart({ sla }) {
         gap: 24,
       }}
     >
-      <div style={{ position: 'relative', width: 156, height: 156, flexShrink: 0 }}>
-        <svg viewBox="0 0 156 156" width="156" height="156" role="img" aria-label={`SLA de prazos: ${onTimeRate}% no prazo`}>
+      <div style={{ position: 'relative', width: 156, maxWidth: '100%', height: 156, flexShrink: 0 }}>
+        <svg viewBox="0 0 156 156" width="156" height="156" style={{ maxWidth: '100%', height: 'auto' }} role="img" aria-label={`SLA de prazos: ${onTimeRate}% no prazo`}>
           <circle
             cx="78"
             cy="78"
@@ -124,11 +125,11 @@ function SlaDonutChart({ sla }) {
         </div>
       </div>
 
-      <div style={{ flex: 1, minWidth: 180, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <div style={{ flex: '1 1 180px', minWidth: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: 10 }}>
         {segments.map((seg) => {
           const pct = total > 0 ? Math.round((seg.value / total) * 100) : 0;
           return (
-            <div key={seg.key} className="flex items-center justify-between gap-3">
+            <div key={seg.key} className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2" style={{ minWidth: 0 }}>
                 <span
                   style={{
@@ -244,7 +245,8 @@ export default function AnalyticsModule() {
             className="btn btn-secondary btn-sm no-print"
             onClick={() => window.print()}
           >
-            🖨️ Imprimir Relatório
+            <Icon name="printer" size={15} />
+            <span>Imprimir Relatório</span>
           </button>
           <button
             type="button"
@@ -261,7 +263,7 @@ export default function AnalyticsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Total de Processos</span>
-            <span className="kpi-icon">⚖️</span>
+            <span className="kpi-icon"><Icon name="scales" size={18} /></span>
           </div>
           <div className="kpi-value">{Number(metrics.summary.totalCases || 0)}</div>
           <div className="kpi-meta">
@@ -274,7 +276,7 @@ export default function AnalyticsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Valor sob Gestão</span>
-            <span className="kpi-icon" style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}>💼</span>
+            <span className="kpi-icon" style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}><Icon name="briefcase" size={18} /></span>
           </div>
           <div className="kpi-value">{formatCurrency(metrics.summary.totalCaseValue || 0)}</div>
           <div className="kpi-meta">Soma do valor da causa da carteira</div>
@@ -283,7 +285,7 @@ export default function AnalyticsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Taxa de SLA de Prazos</span>
-            <span className="kpi-icon" style={{ background: 'var(--green-soft)', color: 'var(--green)' }}>✅</span>
+            <span className="kpi-icon" style={{ background: 'var(--green-soft)', color: 'var(--green)' }}><Icon name="checkCircle" size={18} /></span>
           </div>
           <div className="kpi-value">{Number(metrics.summary.slaRate ?? metrics.deadlineSla.onTimeRate)}%</div>
           <div className="kpi-meta">
@@ -298,7 +300,7 @@ export default function AnalyticsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Receita Total (Paga)</span>
-            <span className="kpi-icon" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}>💰</span>
+            <span className="kpi-icon" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}><Icon name="wallet" size={18} /></span>
           </div>
           <div className="kpi-value">
             {metrics.revenueRestricted ? 'Restrito' : formatCurrency(metrics.summary.totalRevenue || 0)}
@@ -313,7 +315,7 @@ export default function AnalyticsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Clientes Ativos</span>
-            <span className="kpi-icon" style={{ background: 'var(--teal-soft)', color: 'var(--teal)' }}>👥</span>
+            <span className="kpi-icon" style={{ background: 'var(--teal-soft)', color: 'var(--teal)' }}><Icon name="users" size={18} /></span>
           </div>
           <div className="kpi-value">{metrics.activeClients}</div>
           <div className="kpi-meta">de {metrics.totalClients} contato(s) no CRM</div>
@@ -322,7 +324,7 @@ export default function AnalyticsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Conversão CRM</span>
-            <span className="kpi-icon" style={{ background: 'var(--purple-soft)', color: 'var(--purple)' }}>📈</span>
+            <span className="kpi-icon" style={{ background: 'var(--purple-soft)', color: 'var(--purple)' }}><Icon name="trending" size={18} /></span>
           </div>
           <div className="kpi-value">{metrics.crmConversion}%</div>
           <div className="kpi-meta">Leads convertidos em clientes ativos</div>
@@ -332,7 +334,7 @@ export default function AnalyticsModule() {
       {/* 4 Visual Panels (Pure SVG/CSS) */}
       <div className="grid-2 mb-4">
         {/* 1. Receita por Área */}
-        <section className="card">
+        <section className="card" style={{ minWidth: 0 }}>
           <div className="card-header">
             <div>
               <h2 className="card-title">Receita por Área</h2>
@@ -342,13 +344,13 @@ export default function AnalyticsModule() {
 
           {metrics.revenueRestricted ? (
             <div className="empty-state" style={{ padding: '32px 16px' }}>
-              <span className="empty-state-icon">🔒</span>
+              <span className="empty-state-icon" style={{ color: 'var(--muted)', display: 'inline-flex' }}><Icon name="lock" size={20} /></span>
               <strong>Acesso Financeiro Restrito</strong>
               <p>Os dados de faturamento por área estão disponíveis para sócios e advogados.</p>
             </div>
           ) : metrics.revenueByArea.length === 0 ? (
             <div className="empty-state" style={{ padding: '32px 16px' }}>
-              <span className="empty-state-icon">📊</span>
+              <span className="empty-state-icon" style={{ color: 'var(--primary)', display: 'inline-flex' }}><Icon name="barChart" size={20} /></span>
               <strong>Sem receitas registradas</strong>
               <p>Cadastre lançamentos de receita vinculados a processos para visualizar este gráfico.</p>
             </div>
@@ -358,8 +360,8 @@ export default function AnalyticsModule() {
                 const widthPct = Math.max(6, Math.round((Number(item.amount || 0) / metrics.maxRevenue) * 100));
                 return (
                   <div key={item.area} className="bar-row">
-                    <div className="bar-label">
-                      <span>{item.area}</span>
+                    <div className="bar-label" style={{ flexWrap: 'wrap', gap: 6 }}>
+                      <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{item.area}</span>
                       <strong>{formatCurrency(item.amount)}</strong>
                     </div>
                     <div className="bar-track" style={{ height: 12 }}>
@@ -379,8 +381,8 @@ export default function AnalyticsModule() {
         </section>
 
         {/* 2. Funil CRM Jurídico */}
-        <section className="card">
-          <div className="card-header">
+        <section className="card" style={{ minWidth: 0 }}>
+          <div className="card-header" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="card-title">Funil CRM Jurídico</h2>
               <p className="card-subtitle">Evolução: Lead → Proposta → Contrato → Ativo</p>
@@ -390,7 +392,7 @@ export default function AnalyticsModule() {
 
           {metrics.crmFunnel.length === 0 ? (
             <div className="empty-state" style={{ padding: '32px 16px' }}>
-              <span className="empty-state-icon">🎯</span>
+              <span className="empty-state-icon" style={{ color: 'var(--primary)', display: 'inline-flex' }}><Icon name="target" size={20} /></span>
               <strong>Funil vazio</strong>
               <p>Cadastre leads e clientes para acompanhar o pipeline comercial.</p>
             </div>
@@ -411,7 +413,9 @@ export default function AnalyticsModule() {
                     <div
                       style={{
                         width: `${visualPct}%`,
-                        minWidth: 165,
+                        minWidth: 'min(165px, 100%)',
+                        maxWidth: '100%',
+                        flexWrap: 'wrap',
                         padding: '10px 14px',
                         borderRadius: 'var(--radius-sm)',
                         background: `${color}22`,
@@ -445,7 +449,7 @@ export default function AnalyticsModule() {
         </section>
 
         {/* 3. SLA de Prazos (SVG Donut) */}
-        <section className="card">
+        <section className="card" style={{ minWidth: 0 }}>
           <div className="card-header">
             <div>
               <h2 className="card-title">SLA de Prazos</h2>
@@ -456,13 +460,13 @@ export default function AnalyticsModule() {
         </section>
 
         {/* 4. Carga por Advogado / Colaborador */}
-        <section className="card">
-          <div className="card-header">
+        <section className="card" style={{ minWidth: 0 }}>
+          <div className="card-header" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="card-title">Carga por Advogado / Colaborador</h2>
               <p className="card-subtitle">Comparativo de processos ativos e prazos pendentes</p>
             </div>
-            <div className="flex items-center gap-3 text-xs text-muted">
+            <div className="flex items-center flex-wrap gap-3 text-xs text-muted">
               <span className="flex items-center gap-1">
                 <span style={{ width: 9, height: 9, borderRadius: 2, background: '#6366f1', display: 'inline-block' }} />
                 Processos
@@ -476,7 +480,7 @@ export default function AnalyticsModule() {
 
           {metrics.teamWorkload.length === 0 ? (
             <div className="empty-state" style={{ padding: '32px 16px' }}>
-              <span className="empty-state-icon">👥</span>
+              <span className="empty-state-icon" style={{ color: 'var(--primary)', display: 'inline-flex' }}><Icon name="users" size={20} /></span>
               <strong>Sem membros na equipe</strong>
             </div>
           ) : (
@@ -489,8 +493,8 @@ export default function AnalyticsModule() {
 
                 return (
                   <div key={member.userId || member.name}>
-                    <div className="bar-label mb-1">
-                      <span style={{ fontWeight: 600, color: 'var(--text)' }}>
+                    <div className="bar-label mb-1" style={{ flexWrap: 'wrap', gap: 6 }}>
+                      <span style={{ fontWeight: 600, color: 'var(--text)', minWidth: 0, overflowWrap: 'anywhere' }}>
                         {member.name}{' '}
                         <span className="text-xs text-muted" style={{ fontWeight: 500 }}>
                           ({ROLE_TEXT[member.role] || member.role})
@@ -526,7 +530,7 @@ export default function AnalyticsModule() {
       </div>
 
       {/* Cases by Stage Distribution Table */}
-      <section className="card">
+      <section className="card" style={{ minWidth: 0 }}>
         <div className="card-header">
           <div>
             <h2 className="card-title">Distribuição de Processos por Fase</h2>
@@ -538,7 +542,7 @@ export default function AnalyticsModule() {
 
         {metrics.casesByStage.length === 0 ? (
           <div className="empty-state" style={{ padding: '28px 16px' }}>
-            <span className="empty-state-icon">📁</span>
+            <span className="empty-state-icon" style={{ color: 'var(--primary)', display: 'inline-flex' }}><Icon name="folder" size={20} /></span>
             <strong>Nenhum processo cadastrado</strong>
           </div>
         ) : (

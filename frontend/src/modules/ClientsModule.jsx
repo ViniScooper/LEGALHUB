@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api, formatCurrency, formatDate, formatDateTime, STAGE_LABELS } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const CLIENT_STAGES = [
   { key: 'lead', label: 'Lead', badge: 'badge-blue' },
@@ -325,7 +326,7 @@ export default function ClientsModule() {
             {filteredClients.length} de {clients.length} cliente{clients.length === 1 ? '' : 's'} no funil
           </p>
         </div>
-        <div className="page-actions">
+        <div className="page-actions" style={{ flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => loadClients(true)}>
             Atualizar
           </button>
@@ -344,12 +345,9 @@ export default function ClientsModule() {
       {/* Toolbar de Filtros */}
       <div className="toolbar">
         <div className="toolbar-left">
-          <div className="search-box">
+          <div className="search-box" style={{ flex: '1 1 200px', minWidth: 0, maxWidth: '100%' }}>
             <span className="search-box-icon">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-              </svg>
+              <Icon name="search" size={15} />
             </span>
             <input
               type="search"
@@ -362,7 +360,7 @@ export default function ClientsModule() {
 
           <select
             className="select"
-            style={{ width: 'auto', minWidth: 150 }}
+            style={{ flex: '1 1 140px', maxWidth: '100%', minWidth: 0 }}
             value={stageFilter}
             onChange={(e) => setStageFilter(e.target.value)}
             aria-label="Filtrar por estágio"
@@ -375,7 +373,7 @@ export default function ClientsModule() {
 
           <select
             className="select"
-            style={{ width: 'auto', minWidth: 150 }}
+            style={{ flex: '1 1 140px', maxWidth: '100%', minWidth: 0 }}
             value={areaFilter}
             onChange={(e) => setAreaFilter(e.target.value)}
             aria-label="Filtrar por área"
@@ -553,7 +551,7 @@ export default function ClientsModule() {
                           <div className="text-xs text-muted truncate">{cl.email || cl.phone || 'Sem contato'}</div>
                           <div className="kanban-card-meta">
                             <span>{cl.casesCount || 0} proc. · {cl.docsCount || 0} doc.</span>
-                            {cl.origin && <span className="truncate">{cl.origin}</span>}
+                            {cl.origin && <span className="truncate" style={{ minWidth: 0 }}>{cl.origin}</span>}
                           </div>
                           <div
                             className="flex items-center justify-between gap-1"
@@ -567,7 +565,7 @@ export default function ClientsModule() {
                               disabled={stageIdx === 0 || movingId === cl.id}
                               onClick={() => handleMoveStage(cl, CLIENT_STAGES[stageIdx - 1].key)}
                             >
-                              ←
+                              <Icon name="arrowRight" size={15} style={{ transform: 'rotate(180deg)' }} />
                             </button>
                             {waUrl ? (
                               <a
@@ -596,7 +594,7 @@ export default function ClientsModule() {
                               disabled={stageIdx === CLIENT_STAGES.length - 1 || movingId === cl.id}
                               onClick={() => handleMoveStage(cl, CLIENT_STAGES[stageIdx + 1].key)}
                             >
-                              →
+                              <Icon name="arrowRight" size={15} />
                             </button>
                           </div>
                         </div>
@@ -618,7 +616,7 @@ export default function ClientsModule() {
         >
           <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="client-drawer-title">
             <div className="drawer-header">
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="flex items-center gap-2 flex-wrap" style={{ marginBottom: 4 }}>
                   <span className={`badge ${activeClient.type === 'PJ' ? 'badge-indigo' : 'badge-teal'}`}>
                     {activeClient.type || 'PF'}
@@ -640,7 +638,7 @@ export default function ClientsModule() {
                 aria-label="Fechar ficha 360°"
                 onClick={() => setDrawerOpen(false)}
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
 
@@ -876,19 +874,19 @@ export default function ClientsModule() {
               ) : (
                 <div>
                   <div className="grid-3 mb-4" style={{ gap: 8 }}>
-                    <div style={{ padding: 10, borderRadius: 10, background: 'var(--green-soft)', border: '1px solid var(--border)' }}>
+                    <div style={{ padding: 10, borderRadius: 10, background: 'var(--green-soft)', border: '1px solid var(--border)', minWidth: 0 }}>
                       <div className="text-xs text-muted">Recebido</div>
                       <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--green)' }}>
                         {formatCurrency(financeTotals.received)}
                       </div>
                     </div>
-                    <div style={{ padding: 10, borderRadius: 10, background: 'var(--gold-soft)', border: '1px solid var(--border)' }}>
+                    <div style={{ padding: 10, borderRadius: 10, background: 'var(--gold-soft)', border: '1px solid var(--border)', minWidth: 0 }}>
                       <div className="text-xs text-muted">A Receber</div>
                       <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--gold)' }}>
                         {formatCurrency(financeTotals.pending)}
                       </div>
                     </div>
-                    <div style={{ padding: 10, borderRadius: 10, background: 'var(--red-soft)', border: '1px solid var(--border)' }}>
+                    <div style={{ padding: 10, borderRadius: 10, background: 'var(--red-soft)', border: '1px solid var(--border)', minWidth: 0 }}>
                       <div className="text-xs text-muted">Despesas</div>
                       <div style={{ fontWeight: 800, fontSize: '0.92rem', color: 'var(--red)' }}>
                         {formatCurrency(financeTotals.expenses)}
@@ -915,9 +913,10 @@ export default function ClientsModule() {
                             alignItems: 'center',
                             justifyContent: 'space-between',
                             gap: 10,
+                            flexWrap: 'wrap',
                           }}
                         >
-                          <div style={{ minWidth: 0 }}>
+                          <div style={{ minWidth: 0, flex: '1 1 140px' }}>
                             <div style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--text)' }}>
                               {tx.title}
                             </div>
@@ -947,7 +946,7 @@ export default function ClientsModule() {
               )}
             </div>
 
-            <div className="drawer-footer">
+            <div className="drawer-footer" style={{ flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn btn-danger btn-sm"
@@ -992,7 +991,7 @@ export default function ClientsModule() {
                 aria-label="Fechar"
                 onClick={() => setModalOpen(false)}
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
             <form onSubmit={handleSaveClient} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>

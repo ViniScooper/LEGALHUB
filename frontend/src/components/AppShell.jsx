@@ -4,45 +4,46 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { ROLE_LABELS } from '../services/api';
 import { CommandPalette } from './CommandPalette';
+import { Icon } from './Icons';
 
 const NAV_GROUPS = [
   {
     label: 'Operação',
     items: [
-      { to: '/app', end: true, label: 'Dashboard', icon: '📊' },
-      { to: '/app/processos', label: 'Processos', icon: '⚖️' },
-      { to: '/app/clientes', label: 'Clientes', icon: '👥' },
-      { to: '/app/prazos', label: 'Prazos', icon: '⏰' },
-      { to: '/app/documentos', label: 'Documentos', icon: '📁' },
+      { to: '/app', end: true, label: 'Dashboard', icon: 'dashboard' },
+      { to: '/app/processos', label: 'Processos', icon: 'scales' },
+      { to: '/app/clientes', label: 'Clientes', icon: 'users' },
+      { to: '/app/prazos', label: 'Prazos', icon: 'clock' },
+      { to: '/app/documentos', label: 'Documentos', icon: 'folder' },
     ],
   },
   {
     label: 'Gestão',
     items: [
-      { to: '/app/financeiro', label: 'Financeiro', icon: '💰' },
-      { to: '/app/calculos', label: 'Cálculos', icon: '🧮' },
-      { to: '/app/equipe', label: 'Equipe', icon: '🛡️' },
+      { to: '/app/financeiro', label: 'Financeiro', icon: 'wallet' },
+      { to: '/app/calculos', label: 'Cálculos', icon: 'calculator' },
+      { to: '/app/equipe', label: 'Equipe', icon: 'shield' },
     ],
   },
   {
     label: 'Inteligência',
     items: [
-      { to: '/app/legal-ai', label: 'Legal AI', icon: '✨' },
-      { to: '/app/jurisprudencia', label: 'Jurisprudência', icon: '📚' },
-      { to: '/app/automacoes', label: 'Automações', icon: '⚡' },
-      { to: '/app/analytics', label: 'Analytics', icon: '📈' },
+      { to: '/app/legal-ai', label: 'Legal AI', icon: 'sparkles' },
+      { to: '/app/jurisprudencia', label: 'Jurisprudência', icon: 'book' },
+      { to: '/app/automacoes', label: 'Automações', icon: 'zap' },
+      { to: '/app/analytics', label: 'Analytics', icon: 'trending' },
     ],
   },
 ];
 
 const QUICK_CREATE_OPTIONS = [
-  { label: 'Novo Processo', icon: '⚖️', path: '/app/processos?novo=1' },
-  { label: 'Novo Cliente', icon: '👥', path: '/app/clientes?novo=1' },
-  { label: 'Novo Prazo', icon: '⏰', path: '/app/prazos?novo=1' },
-  { label: 'Novo Documento', icon: '📁', path: '/app/documentos?novo=1' },
-  { label: 'Novo Lançamento', icon: '💰', path: '/app/financeiro?novo=1' },
-  { label: 'Novo Cálculo', icon: '🧮', path: '/app/calculos?novo=1' },
-  { label: 'Nova Automação', icon: '⚡', path: '/app/automacoes?novo=1' },
+  { label: 'Novo Processo', icon: 'scales', path: '/app/processos?novo=1' },
+  { label: 'Novo Cliente', icon: 'users', path: '/app/clientes?novo=1' },
+  { label: 'Novo Prazo', icon: 'clock', path: '/app/prazos?novo=1' },
+  { label: 'Novo Documento', icon: 'folder', path: '/app/documentos?novo=1' },
+  { label: 'Novo Lançamento', icon: 'wallet', path: '/app/financeiro?novo=1' },
+  { label: 'Novo Cálculo', icon: 'calculator', path: '/app/calculos?novo=1' },
+  { label: 'Nova Automação', icon: 'zap', path: '/app/automacoes?novo=1' },
 ];
 
 function getInitials(name) {
@@ -155,7 +156,7 @@ export function AppShell() {
                   className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
                 >
                   <span className="nav-item-icon" aria-hidden="true">
-                    {item.icon}
+                    <Icon name={item.icon} size={18} />
                   </span>
                   <span className="nav-item-text">{item.label}</span>
                 </NavLink>
@@ -237,7 +238,7 @@ export function AppShell() {
                         navigate(opt.path);
                       }}
                     >
-                      <span>{opt.icon}</span>
+                      <Icon name={opt.icon} size={16} />
                       <span>{opt.label}</span>
                     </button>
                   ))}

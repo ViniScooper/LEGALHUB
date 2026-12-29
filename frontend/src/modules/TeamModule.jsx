@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, request, ROLE_LABELS } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const AVATAR_COLORS = [
   '#4f46e5',
@@ -51,24 +52,6 @@ function getInitials(name) {
   if (parts.length === 0) return '??';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
-function IconPlus() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <line x1="5" y1="12" x2="19" y2="12" />
-    </svg>
-  );
-}
-
-function IconEdit() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-    </svg>
-  );
 }
 
 const EMPTY_CREATE_FORM = {
@@ -240,7 +223,7 @@ export default function TeamModule() {
                 setCreateOpen(true);
               }}
             >
-              <IconPlus />
+              <Icon name="plus" size={16} />
               Adicionar Colaborador
             </button>
           </div>
@@ -252,7 +235,7 @@ export default function TeamModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Total de Colaboradores</span>
-            <span className="kpi-icon">👥</span>
+            <span className="kpi-icon"><Icon name="users" size={18} /></span>
           </div>
           <div className="kpi-value">{stats.total}</div>
           <div className="kpi-meta">Membros cadastrados no escritório</div>
@@ -260,7 +243,7 @@ export default function TeamModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Ativos</span>
-            <span className="kpi-icon" style={{ background: 'var(--green-soft)', color: 'var(--green)' }}>✓</span>
+            <span className="kpi-icon" style={{ background: 'var(--green-soft)', color: 'var(--green)' }}><Icon name="check" size={18} /></span>
           </div>
           <div className="kpi-value text-green">{stats.active}</div>
           <div className="kpi-meta">{stats.total - stats.active} inativo(s)</div>
@@ -268,7 +251,7 @@ export default function TeamModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Processos Distribuídos</span>
-            <span className="kpi-icon">⚖️</span>
+            <span className="kpi-icon"><Icon name="scales" size={18} /></span>
           </div>
           <div className="kpi-value">{stats.distributedCases}</div>
           <div className="kpi-meta">Processos ativos sob responsabilidade</div>
@@ -276,7 +259,7 @@ export default function TeamModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Prazos Pendentes</span>
-            <span className="kpi-icon" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}>⏰</span>
+            <span className="kpi-icon" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}><Icon name="clock" size={18} /></span>
           </div>
           <div className="kpi-value text-amber">{stats.pendingDeadlines}</div>
           <div className="kpi-meta">Distribuídos entre a equipe</div>
@@ -303,7 +286,7 @@ export default function TeamModule() {
           </div>
         ) : members.length === 0 ? (
           <div className="empty-state">
-            <span className="empty-state-icon">👥</span>
+            <span className="empty-state-icon"><Icon name="users" size={36} /></span>
             <strong>Nenhum colaborador encontrado</strong>
             <p>Adicione advogados e estagiários para distribuir processos e prazos.</p>
           </div>
@@ -359,7 +342,7 @@ export default function TeamModule() {
                         title="Editar colaborador"
                         aria-label={`Editar ${member.name}`}
                       >
-                        <IconEdit />
+                        <Icon name="edit" size={15} />
                       </button>
                     )}
                   </div>
@@ -377,7 +360,7 @@ export default function TeamModule() {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: '1fr 1fr',
+                      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
                       gap: 10,
                       padding: '10px 12px',
                       borderRadius: 10,
@@ -485,7 +468,7 @@ export default function TeamModule() {
                 onClick={() => setCreateOpen(false)}
                 aria-label="Fechar"
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
             <form onSubmit={handleCreateSubmit}>
@@ -619,7 +602,7 @@ export default function TeamModule() {
                 onClick={() => setEditingMember(null)}
                 aria-label="Fechar"
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
             <form onSubmit={handleEditSubmit}>

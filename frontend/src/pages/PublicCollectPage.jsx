@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, formatDate } from '../services/api';
+import { Icon } from '../components/Icons';
 
 const ACCEPTED_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -122,7 +123,7 @@ export function PublicCollectPage() {
           </div>
         ) : loadError ? (
           <div className="empty-state" style={{ padding: '24px 8px' }}>
-            <span className="empty-state-icon">🔒</span>
+            <span className="empty-state-icon"><Icon name="lock" size={32} /></span>
             <strong>Link indisponível</strong>
             <p>{loadError}</p>
             <Link to="/" className="btn btn-secondary btn-sm mt-2">
@@ -131,11 +132,13 @@ export function PublicCollectPage() {
           </div>
         ) : uploadedDoc ? (
           <div className="empty-state" style={{ padding: '24px 8px' }}>
-            <span className="empty-state-icon" style={{ fontSize: '2.6rem' }}>✅</span>
+            <span className="empty-state-icon" style={{ color: 'var(--green)' }}>
+              <Icon name="checkCircle" size={44} />
+            </span>
             <strong style={{ fontSize: '1.2rem' }}>Documento enviado com sucesso!</strong>
             <p>
               Recebemos seu arquivo{' '}
-              <strong style={{ color: '#f8fafc' }}>
+              <strong style={{ color: 'var(--text)' }}>
                 {uploadedDoc.title || uploadedDoc.fileName || 'documento'}
               </strong>{' '}
               com segurança. A equipe jurídica já foi notificada.
@@ -156,11 +159,13 @@ export function PublicCollectPage() {
         ) : (
           <div>
             <div className="mb-4">
-              <span className="badge badge-green mb-2">🔒 Envio criptografado • Sem login</span>
-              <h1 style={{ fontSize: '1.35rem', color: '#f8fafc', marginTop: 6 }}>
+              <span className="badge badge-green mb-2" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Icon name="lock" size={13} /> Envio criptografado • Sem login
+              </span>
+              <h1 style={{ fontSize: '1.35rem', color: 'var(--text)', marginTop: 6 }}>
                 {requestInfo?.title || 'Solicitação de Documento'}
               </h1>
-              <p style={{ fontSize: '0.9rem', color: '#94a3b8', marginTop: 6 }}>
+              <p style={{ fontSize: '0.9rem', color: 'var(--muted)', marginTop: 6 }}>
                 {requestInfo?.description ||
                   requestInfo?.notes ||
                   'Envie abaixo o documento solicitado pelo seu advogado em formato PDF ou imagem (JPG, PNG ou WEBP).'}
@@ -172,8 +177,8 @@ export function PublicCollectPage() {
                   style={{
                     padding: '12px 14px',
                     borderRadius: 12,
-                    background: 'rgba(7,11,20,0.65)',
-                    border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'var(--surface-2)',
+                    border: '1px solid var(--border)',
                     display: 'grid',
                     gap: 6,
                     fontSize: '0.84rem',
@@ -181,22 +186,22 @@ export function PublicCollectPage() {
                 >
                   {requestInfo?.firmName && (
                     <div>
-                      <span style={{ color: '#94a3b8' }}>Escritório: </span>
-                      <strong style={{ color: '#f8fafc' }}>{requestInfo.firmName}</strong>
+                      <span style={{ color: 'var(--muted)' }}>Escritório: </span>
+                      <strong style={{ color: 'var(--text)' }}>{requestInfo.firmName}</strong>
                     </div>
                   )}
                   {requestInfo?.clientName && (
                     <div>
-                      <span style={{ color: '#94a3b8' }}>Cliente: </span>
-                      <strong style={{ color: '#f8fafc' }}>{requestInfo.clientName}</strong>
+                      <span style={{ color: 'var(--muted)' }}>Cliente: </span>
+                      <strong style={{ color: 'var(--text)' }}>{requestInfo.clientName}</strong>
                     </div>
                   )}
                   {(requestInfo?.dueDate || requestInfo?.createdAt) && (
                     <div>
-                      <span style={{ color: '#94a3b8' }}>
+                      <span style={{ color: 'var(--muted)' }}>
                         {requestInfo?.dueDate ? 'Prazo sugerido: ' : 'Solicitado em: '}
                       </span>
-                      <strong style={{ color: '#f8fafc' }}>
+                      <strong style={{ color: 'var(--text)' }}>
                         {formatDate(requestInfo.dueDate || requestInfo.createdAt)}
                       </strong>
                     </div>
@@ -207,14 +212,13 @@ export function PublicCollectPage() {
 
             <form className="form-grid" onSubmit={handleSubmit}>
               <div className="field">
-                <label className="label" htmlFor="collect-title" style={{ color: '#cbd5e1' }}>
+                <label className="label" htmlFor="collect-title">
                   Identificação do documento
                 </label>
                 <input
                   id="collect-title"
                   type="text"
                   className="input"
-                  style={{ background: 'rgba(7,11,20,0.75)', color: '#f8fafc', borderColor: 'rgba(255,255,255,0.14)' }}
                   placeholder="Ex: RG e CPF, Comprovante de residência..."
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -246,20 +250,22 @@ export function PublicCollectPage() {
                   style={{ display: 'none' }}
                   onChange={(e) => validateAndSelectFile(e.target.files?.[0])}
                 />
-                <span style={{ fontSize: '1.9rem' }}>{file ? '📄' : '☁️'}</span>
+                <span style={{ color: file ? 'var(--green)' : 'var(--primary)' }}>
+                  <Icon name={file ? 'fileText' : 'cloudUpload'} size={34} />
+                </span>
                 {file ? (
                   <>
-                    <strong style={{ color: '#34d399', fontSize: '0.92rem' }}>{file.name}</strong>
-                    <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+                    <strong style={{ color: 'var(--green)', fontSize: '0.92rem' }}>{file.name}</strong>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
                       {(file.size / 1024 / 1024).toFixed(2)} MB • Clique para trocar o arquivo
                     </span>
                   </>
                 ) : (
                   <>
-                    <strong style={{ color: '#f8fafc', fontSize: '0.92rem' }}>
+                    <strong style={{ color: 'var(--text)', fontSize: '0.92rem' }}>
                       Arraste seu arquivo aqui ou clique para selecionar
                     </strong>
-                    <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
                       PDF, JPG, PNG ou WEBP • Máximo 10 MB
                     </span>
                   </>
@@ -267,18 +273,13 @@ export function PublicCollectPage() {
               </div>
 
               <div className="field">
-                <label className="label" htmlFor="collect-notes" style={{ color: '#cbd5e1' }}>
+                <label className="label" htmlFor="collect-notes">
                   Observações (opcional)
                 </label>
                 <textarea
                   id="collect-notes"
                   className="textarea"
-                  style={{
-                    background: 'rgba(7,11,20,0.75)',
-                    color: '#f8fafc',
-                    borderColor: 'rgba(255,255,255,0.14)',
-                    minHeight: 74,
-                  }}
+                  style={{ minHeight: 74 }}
                   placeholder="Alguma informação adicional para o advogado..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
@@ -291,9 +292,9 @@ export function PublicCollectPage() {
                   style={{
                     padding: '10px 14px',
                     borderRadius: 10,
-                    background: 'rgba(239, 68, 68, 0.14)',
-                    border: '1px solid rgba(239, 68, 68, 0.35)',
-                    color: '#fca5a5',
+                    background: 'var(--red-soft)',
+                    border: '1px solid var(--red-border)',
+                    color: 'var(--red)',
                     fontSize: '0.84rem',
                   }}
                 >
@@ -309,7 +310,7 @@ export function PublicCollectPage() {
         )}
       </div>
 
-      <p style={{ marginTop: 20, fontSize: '0.76rem', color: '#64748b', textAlign: 'center' }}>
+      <p style={{ marginTop: 20, fontSize: '0.76rem', color: 'var(--muted)', textAlign: 'center' }}>
         Protegido em conformidade com a LGPD • LEGALHUB DocCollect
       </p>
     </div>

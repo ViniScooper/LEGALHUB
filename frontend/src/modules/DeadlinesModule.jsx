@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, formatDate, getDaysLabel } from '../services/api';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const PRIORITIES = [
   { key: 'urgente', label: 'Urgente', badge: 'badge-red' },
@@ -367,7 +368,7 @@ export default function DeadlinesModule() {
             )}
           </p>
         </div>
-        <div className="page-actions">
+        <div className="page-actions" style={{ flexWrap: 'wrap' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => loadData(true)}>
             Atualizar
           </button>
@@ -386,12 +387,9 @@ export default function DeadlinesModule() {
       {/* Toolbar */}
       <div className="toolbar">
         <div className="toolbar-left">
-          <div className="search-box">
+          <div className="search-box" style={{ flex: '1 1 200px', minWidth: 0, maxWidth: '100%' }}>
             <span className="search-box-icon">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.35-4.35" />
-              </svg>
+              <Icon name="search" size={15} />
             </span>
             <input
               type="search"
@@ -404,7 +402,7 @@ export default function DeadlinesModule() {
 
           <select
             className="select"
-            style={{ width: 'auto', minWidth: 145 }}
+            style={{ flex: '1 1 140px', maxWidth: '100%', minWidth: 0 }}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             aria-label="Filtrar por status"
@@ -416,7 +414,7 @@ export default function DeadlinesModule() {
 
           <select
             className="select"
-            style={{ width: 'auto', minWidth: 150 }}
+            style={{ flex: '1 1 140px', maxWidth: '100%', minWidth: 0 }}
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
             aria-label="Filtrar por prioridade"
@@ -429,7 +427,7 @@ export default function DeadlinesModule() {
 
           <select
             className="select"
-            style={{ width: 'auto', minWidth: 165 }}
+            style={{ flex: '1 1 140px', maxWidth: '100%', minWidth: 0 }}
             value={responsibleFilter}
             onChange={(e) => setResponsibleFilter(e.target.value)}
             aria-label="Filtrar por responsável"
@@ -548,7 +546,12 @@ export default function DeadlinesModule() {
                             disabled={isBusy}
                             onClick={() => handleToggleDeadline(dl)}
                           >
-                            {isBusy ? '...' : isDone ? 'Reabrir' : '✓ Concluir'}
+                            {isBusy ? '...' : isDone ? 'Reabrir' : (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                <Icon name="check" size={14} />
+                                Concluir
+                              </span>
+                            )}
                           </button>
                           <button
                             type="button"
@@ -574,17 +577,23 @@ export default function DeadlinesModule() {
           </div>
         )
       ) : (
-        <div className="card" style={{ padding: 16 }}>
+        <div className="card" style={{ padding: 16, minWidth: 0, maxWidth: '100%' }}>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-4">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => shiftMonth(-1)}>
-                ← Anterior
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Icon name="arrowRight" size={14} style={{ transform: 'rotate(180deg)' }} />
+                  Anterior
+                </span>
               </button>
               <button type="button" className="btn btn-ghost btn-sm" onClick={goToday}>
                 Hoje
               </button>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => shiftMonth(1)}>
-                Próximo →
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  Próximo
+                  <Icon name="arrowRight" size={14} />
+                </span>
               </button>
             </div>
             <h2 className="card-title" style={{ textTransform: 'capitalize' }}>
@@ -598,7 +607,7 @@ export default function DeadlinesModule() {
             </div>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
+          <div style={{ overflowX: 'auto', maxWidth: '100%', WebkitOverflowScrolling: 'touch' }}>
             <div
               style={{
                 display: 'grid',
@@ -724,7 +733,7 @@ export default function DeadlinesModule() {
                 aria-label="Fechar"
                 onClick={() => setModalOpen(false)}
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
             <form onSubmit={handleSaveDeadline} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
@@ -843,16 +852,21 @@ export default function DeadlinesModule() {
                   </div>
                 </div>
               </div>
-              <div className="modal-footer" style={{ justifyContent: editingDeadline ? 'space-between' : 'flex-end' }}>
+              <div className="modal-footer" style={{ justifyContent: editingDeadline ? 'space-between' : 'flex-end', flexWrap: 'wrap', gap: 8 }}>
                 {editingDeadline && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <button
                       type="button"
                       className={`btn btn-sm ${editingDeadline.status === 'concluido' ? 'btn-secondary' : 'btn-success'}`}
                       disabled={togglingId === editingDeadline.id}
                       onClick={() => handleToggleDeadline(editingDeadline)}
                     >
-                      {editingDeadline.status === 'concluido' ? 'Reabrir' : '✓ Concluir'}
+                      {editingDeadline.status === 'concluido' ? 'Reabrir' : (
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <Icon name="check" size={14} />
+                          Concluir
+                        </span>
+                      )}
                     </button>
                     <button
                       type="button"
@@ -863,7 +877,7 @@ export default function DeadlinesModule() {
                     </button>
                   </div>
                 )}
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <button type="button" className="btn btn-secondary" onClick={() => setModalOpen(false)}>
                     Cancelar
                   </button>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api, formatCurrency, formatDate, formatDateTime, getDaysLabel } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const CASE_STAGE_ORDER = [
   { key: 'distribuicao', label: 'Distribuição', color: '#3b82f6' },
@@ -198,7 +199,7 @@ export default function DashboardModule() {
             {firm?.name ? ` · ${firm.name}` : ''}
           </p>
         </div>
-        <div className="page-actions">
+        <div className="page-actions" style={{ flexWrap: 'wrap' }}>
           <button
             type="button"
             className="btn btn-primary btn-sm"
@@ -265,12 +266,7 @@ export default function DashboardModule() {
           <div className="kpi-label">
             <span>Processos Ativos</span>
             <span className="kpi-icon" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 3v18" />
-                <path d="M5 7h14" />
-                <path d="M6 7l-3 7h6l-3-7Z" />
-                <path d="M18 7l-3 7h6l-3-7Z" />
-              </svg>
+              <Icon name="scales" size={17} />
             </span>
           </div>
           <div className="kpi-value">{kpis.activeCases}</div>
@@ -299,10 +295,7 @@ export default function DashboardModule() {
                 color: kpis.fatalToday > 0 ? 'var(--red)' : 'var(--gold)',
               }}
             >
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
+              <Icon name="clock" size={17} />
             </span>
           </div>
           <div className="kpi-value">{kpis.pendingDeadlines}</div>
@@ -328,12 +321,7 @@ export default function DashboardModule() {
           <div className="kpi-label">
             <span>Total de Clientes</span>
             <span className="kpi-icon" style={{ background: 'var(--teal-soft)', color: 'var(--teal)' }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
+              <Icon name="users" size={17} />
             </span>
           </div>
           <div className="kpi-value">{kpis.totalClients}</div>
@@ -355,10 +343,7 @@ export default function DashboardModule() {
           <div className="kpi-label">
             <span>Receita do Mês</span>
             <span className="kpi-icon" style={{ background: 'var(--green-soft)', color: 'var(--green)' }}>
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <line x1="12" y1="1" x2="12" y2="23" />
-                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-              </svg>
+              <Icon name="wallet" size={17} />
             </span>
           </div>
           <div className="kpi-value">
@@ -376,7 +361,7 @@ export default function DashboardModule() {
 
       {/* Linha Principal: Prazos Fatais & Processos por Fase */}
       <div className="grid-2 mb-4">
-        <section className="card">
+        <section className="card" style={{ minWidth: 0 }}>
           <div className="card-header">
             <div>
               <h2 className="card-title">Prazos Fatais &amp; Urgentes (48h)</h2>
@@ -389,7 +374,7 @@ export default function DashboardModule() {
           <div className="card-body">
             {urgentDeadlines.length === 0 ? (
               <div className="empty-state" style={{ padding: '28px 16px' }}>
-                <span className="empty-state-icon">✓</span>
+                <span className="empty-state-icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'var(--green)' }}><Icon name="checkCircle" size={32} /></span>
                 <strong>Tudo em dia!</strong>
                 <p>Nenhum prazo pendente urgente no momento.</p>
               </div>
@@ -413,7 +398,7 @@ export default function DashboardModule() {
                         background: 'var(--surface-2)',
                       }}
                     >
-                      <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ minWidth: 0, flex: '1 1 200px' }}>
                         <div className="flex items-center gap-2 flex-wrap" style={{ marginBottom: 4 }}>
                           <span className={`badge ${badge.cls}`}>{badge.label}</span>
                           <span className="text-xs text-muted">
@@ -436,7 +421,12 @@ export default function DashboardModule() {
                         onClick={() => handleToggleDeadline(dl)}
                         title="Dar baixa neste prazo"
                       >
-                        {isBusy ? 'Salvando...' : '✓ Baixar'}
+                        {isBusy ? 'Salvando...' : (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                            <Icon name="check" size={14} />
+                            Baixar
+                          </span>
+                        )}
                       </button>
                     </div>
                   );
@@ -446,7 +436,7 @@ export default function DashboardModule() {
           </div>
         </section>
 
-        <section className="card">
+        <section className="card" style={{ minWidth: 0 }}>
           <div className="card-header">
             <div>
               <h2 className="card-title">Processos por Fase</h2>
@@ -503,7 +493,7 @@ export default function DashboardModule() {
 
       {/* Linha Secundária: Processos Recentes & Atividade Recente */}
       <div className="grid-2">
-        <section className="card">
+        <section className="card" style={{ minWidth: 0 }}>
           <div className="card-header">
             <div>
               <h2 className="card-title">Processos Recentes</h2>
@@ -544,7 +534,7 @@ export default function DashboardModule() {
                       }}
                     >
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <strong style={{ fontSize: '0.9rem', color: 'var(--text)' }}>{item.title}</strong>
+                        <strong style={{ fontSize: '0.9rem', color: 'var(--text)', minWidth: 0, wordBreak: 'break-word' }}>{item.title}</strong>
                         <span className={`badge ${st.cls}`}>{st.label}</span>
                       </div>
                       <div className="flex items-center justify-between gap-2 flex-wrap text-xs text-muted">
@@ -565,7 +555,7 @@ export default function DashboardModule() {
           </div>
         </section>
 
-        <section className="card">
+        <section className="card" style={{ minWidth: 0 }}>
           <div className="card-header">
             <div>
               <h2 className="card-title">Atividade Recente</h2>

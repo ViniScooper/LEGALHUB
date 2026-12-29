@@ -8,9 +8,9 @@ export function ThemeProvider({ children }) {
   const [theme, setThemeState] = useState(() => {
     try {
       const saved = localStorage.getItem(THEME_KEY);
-      return saved === 'light' ? 'light' : 'dark';
+      return saved === 'dark' ? 'dark' : 'light';
     } catch {
-      return 'dark';
+      return 'light';
     }
   });
 
@@ -24,7 +24,7 @@ export function ThemeProvider({ children }) {
   }, [theme]);
 
   const setTheme = useCallback((nextTheme) => {
-    setThemeState(nextTheme === 'light' ? 'light' : 'dark');
+    setThemeState(nextTheme === 'dark' ? 'dark' : 'light');
   }, []);
 
   const toggleTheme = useCallback(() => {

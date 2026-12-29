@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api, formatDate, formatDateTime } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const CATEGORY_OPTIONS = [
   { value: 'peticao', label: 'Petição' },
@@ -195,64 +196,6 @@ function interpolateTemplate(templateText, { client, legalCase, user, firm }) {
   return String(templateText || '').replace(/\{\{([A-Z0-9_]+)\}\}/g, (_match, key) => {
     return Object.prototype.hasOwnProperty.call(replacements, key) ? replacements[key] : _match;
   });
-}
-
-function IconUpload() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-      <polyline points="17 8 12 3 7 8" />
-      <line x1="12" y1="3" x2="12" y2="15" />
-    </svg>
-  );
-}
-
-function IconLink() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-    </svg>
-  );
-}
-
-function IconSearch() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
-
-function IconPrinter() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="6 9 6 2 18 2 18 9" />
-      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-      <rect x="6" y="14" width="12" height="8" />
-    </svg>
-  );
-}
-
-function IconCopy() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-    </svg>
-  );
-}
-
-function IconTrash() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-      <path d="M10 11v6M14 11v6" />
-      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-    </svg>
-  );
 }
 
 export default function DocumentsModule() {
@@ -570,7 +513,7 @@ export default function DocumentsModule() {
             className="btn btn-secondary"
             onClick={() => setCollectOpen(true)}
           >
-            <IconLink />
+            <Icon name="link" size={16} />
             Gerar Link DocCollect
           </button>
           <button
@@ -578,7 +521,7 @@ export default function DocumentsModule() {
             className="btn btn-primary"
             onClick={() => setUploadOpen(true)}
           >
-            <IconUpload />
+            <Icon name="upload" size={16} />
             Enviar Documento
           </button>
         </div>
@@ -589,7 +532,7 @@ export default function DocumentsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Total no Acervo</span>
-            <span className="kpi-icon">📁</span>
+            <span className="kpi-icon"><Icon name="folder" size={18} /></span>
           </div>
           <div className="kpi-value">{stats.total}</div>
           <div className="kpi-meta">Documentos indexados no GED</div>
@@ -597,7 +540,7 @@ export default function DocumentsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Coletas Pendentes</span>
-            <span className="kpi-icon">🔗</span>
+            <span className="kpi-icon"><Icon name="link" size={18} /></span>
           </div>
           <div className="kpi-value">{stats.pendingCollect}</div>
           <div className="kpi-meta">Links DocCollect aguardando envio</div>
@@ -605,7 +548,7 @@ export default function DocumentsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Recebidos</span>
-            <span className="kpi-icon">✅</span>
+            <span className="kpi-icon"><Icon name="checkCircle" size={18} /></span>
           </div>
           <div className="kpi-value">{stats.received}</div>
           <div className="kpi-meta">Enviados por clientes / conferidos</div>
@@ -613,7 +556,7 @@ export default function DocumentsModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Modelos Prontos</span>
-            <span className="kpi-icon">📜</span>
+            <span className="kpi-icon"><Icon name="fileText" size={18} /></span>
           </div>
           <div className="kpi-value">{builtInTemplates.length + stats.models}</div>
           <div className="kpi-meta">Contratos e procurações dinâmicos</div>
@@ -666,8 +609,8 @@ export default function DocumentsModule() {
             <div className="card">
               <div className="toolbar">
                 <div className="toolbar-left">
-                  <div className="search-box">
-                    <span className="search-box-icon"><IconSearch /></span>
+                  <div className="search-box" style={{ flex: '1 1 200px', minWidth: 0, maxWidth: '100%' }}>
+                    <span className="search-box-icon"><Icon name="search" size={15} /></span>
                     <input
                       type="search"
                       className="input"
@@ -679,7 +622,7 @@ export default function DocumentsModule() {
                   </div>
                   <select
                     className="select"
-                    style={{ width: 'auto', minWidth: 165 }}
+                    style={{ flex: '1 1 150px', width: 'auto', minWidth: 0, maxWidth: '100%' }}
                     value={categoryFilter}
                     onChange={(e) => setCategoryFilter(e.target.value)}
                     aria-label="Filtrar por categoria"
@@ -691,7 +634,7 @@ export default function DocumentsModule() {
                   </select>
                   <select
                     className="select"
-                    style={{ width: 'auto', minWidth: 150 }}
+                    style={{ flex: '1 1 140px', width: 'auto', minWidth: 0, maxWidth: '100%' }}
                     value={statusFilter}
                     onChange={(e) => setStatusFilter(e.target.value)}
                     aria-label="Filtrar por status"
@@ -711,7 +654,7 @@ export default function DocumentsModule() {
 
               {filteredDocs.length === 0 ? (
                 <div className="empty-state">
-                  <span className="empty-state-icon">📂</span>
+                  <span className="empty-state-icon"><Icon name="folderOpen" size={36} /></span>
                   <strong>Nenhum documento encontrado</strong>
                   <p>Ajuste os filtros de busca ou envie um novo arquivo para o bucket OCI do escritório.</p>
                   <button type="button" className="btn btn-primary btn-sm" onClick={() => setUploadOpen(true)}>
@@ -795,7 +738,7 @@ export default function DocumentsModule() {
                                     onClick={() => copyToClipboard(getCollectUrl(doc.collectToken), 'Link DocCollect')}
                                     title="Copiar link DocCollect"
                                   >
-                                    <IconCopy />
+                                    <Icon name="copy" size={15} />
                                   </button>
                                 )}
                                 <button
@@ -805,7 +748,7 @@ export default function DocumentsModule() {
                                   title="Excluir documento"
                                   aria-label={`Excluir ${doc.title}`}
                                 >
-                                  <IconTrash />
+                                  <Icon name="trash" size={15} />
                                 </button>
                               </div>
                             </td>
@@ -834,14 +777,14 @@ export default function DocumentsModule() {
                   className="btn btn-primary btn-sm"
                   onClick={() => setCollectOpen(true)}
                 >
-                  <IconLink />
-                  + Novo Link de Coleta
+                  <Icon name="link" size={16} />
+                  Novo Link de Coleta
                 </button>
               </div>
 
               {collectDocs.length === 0 ? (
                 <div className="empty-state">
-                  <span className="empty-state-icon">🔗</span>
+                  <span className="empty-state-icon"><Icon name="link" size={36} /></span>
                   <strong>Nenhuma solicitação DocCollect ativa</strong>
                   <p>Crie um link público de envio para solicitar RG, comprovantes ou notas fiscais via WhatsApp.</p>
                   <button type="button" className="btn btn-primary btn-sm" onClick={() => setCollectOpen(true)}>
@@ -883,6 +826,7 @@ export default function DocumentsModule() {
                             border: '1px solid var(--border)',
                             color: 'var(--text-soft)',
                             wordBreak: 'break-all',
+                            overflowWrap: 'anywhere',
                           }}
                         >
                           {url}
@@ -900,7 +844,7 @@ export default function DocumentsModule() {
                             className="btn btn-secondary btn-sm"
                             onClick={() => copyToClipboard(url, 'Link DocCollect')}
                           >
-                            <IconCopy />
+                            <Icon name="copy" size={15} />
                             Copiar Link
                           </button>
                           <a
@@ -936,7 +880,7 @@ export default function DocumentsModule() {
                             onClick={() => handleDeleteDocument(doc)}
                             aria-label={`Excluir coleta ${doc.title}`}
                           >
-                            <IconTrash />
+                            <Icon name="trash" size={15} />
                           </button>
                         </div>
                       </div>
@@ -1046,7 +990,7 @@ export default function DocumentsModule() {
                       className="btn btn-secondary"
                       onClick={() => window.print()}
                     >
-                      <IconPrinter />
+                      <Icon name="printer" size={15} />
                       Imprimir / Salvar PDF
                     </button>
                     <button
@@ -1054,7 +998,7 @@ export default function DocumentsModule() {
                       className="btn btn-ghost"
                       onClick={() => copyToClipboard(tplText, 'Texto do modelo')}
                     >
-                      <IconCopy />
+                      <Icon name="copy" size={15} />
                       Copiar Texto
                     </button>
                   </div>
@@ -1091,6 +1035,8 @@ export default function DocumentsModule() {
                     whiteSpace: 'pre-wrap',
                     fontSize: '0.88rem',
                     lineHeight: 1.75,
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'break-word',
                     color: 'var(--text)',
                   }}
                 >
@@ -1114,7 +1060,7 @@ export default function DocumentsModule() {
                 onClick={() => setUploadOpen(false)}
                 aria-label="Fechar"
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
             <form onSubmit={handleUploadSubmit}>
@@ -1232,7 +1178,7 @@ export default function DocumentsModule() {
                 onClick={closeCollectModal}
                 aria-label="Fechar"
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
 
@@ -1251,6 +1197,7 @@ export default function DocumentsModule() {
                       border: '1px solid var(--primary-border)',
                       color: 'var(--text)',
                       wordBreak: 'break-all',
+                      overflowWrap: 'anywhere',
                     }}
                   >
                     {getCollectUrl(createdCollectDoc.collectToken)}
@@ -1261,7 +1208,7 @@ export default function DocumentsModule() {
                       className="btn btn-primary"
                       onClick={() => copyToClipboard(getCollectUrl(createdCollectDoc.collectToken), 'Link DocCollect')}
                     >
-                      <IconCopy />
+                      <Icon name="copy" size={15} />
                       Copiar Link
                     </button>
                     <a
@@ -1395,7 +1342,7 @@ export default function DocumentsModule() {
                 onClick={() => setPreviewDoc(null)}
                 aria-label="Fechar"
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
             <div className="modal-body">
@@ -1405,6 +1352,8 @@ export default function DocumentsModule() {
                   fontFamily: 'var(--font-sans)',
                   fontSize: '0.9rem',
                   lineHeight: 1.7,
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
                   color: 'var(--text-soft)',
                   background: 'var(--surface-2)',
                   padding: 18,
@@ -1421,7 +1370,7 @@ export default function DocumentsModule() {
                 className="btn btn-secondary"
                 onClick={() => copyToClipboard(previewDoc.contentText, 'Conteúdo')}
               >
-                <IconCopy />
+                <Icon name="copy" size={15} />
                 Copiar Texto
               </button>
               <button type="button" className="btn btn-primary" onClick={() => setPreviewDoc(null)}>

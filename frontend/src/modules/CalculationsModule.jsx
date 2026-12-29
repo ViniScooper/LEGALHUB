@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, formatCurrency, formatDate } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const INDEX_OPTIONS = [
   { id: 'IPCA', label: 'IPCA', monthlyRate: 0.42, hint: 'Índice de Preços ao Consumidor Amplo (~0,42%/mês)' },
@@ -102,33 +103,12 @@ function computeLegalCalculation({
   };
 }
 
-function IconPrinter() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="6 9 6 2 18 2 18 9" />
-      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-      <rect x="6" y="14" width="12" height="8" />
-    </svg>
-  );
-}
-
 function IconSave() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
       <polyline points="17 21 17 13 7 13 7 21" />
       <polyline points="7 3 7 8 15 8" />
-    </svg>
-  );
-}
-
-function IconTrash() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-      <path d="M10 11v6M14 11v6" />
-      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
     </svg>
   );
 }
@@ -296,7 +276,7 @@ export default function CalculationsModule() {
         </div>
         <div className="page-actions">
           <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
-            <IconPrinter />
+            <Icon name="printer" size={15} />
             Imprimir / PDF
           </button>
           <button type="button" className="btn btn-primary" onClick={handleSave} disabled={saving || calc.invalidDates}>
@@ -659,7 +639,7 @@ export default function CalculationsModule() {
             </div>
           ) : savedList.length === 0 ? (
             <div className="empty-state">
-              <span className="empty-state-icon">🧮</span>
+              <span className="empty-state-icon"><Icon name="calculator" size={36} /></span>
               <strong>Nenhum cálculo salvo ainda</strong>
               <p>Use a aba Calculadora Jurídica para simular valores e salve no Oracle para referência futura.</p>
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setActiveTab('calc')}>
@@ -697,7 +677,7 @@ export default function CalculationsModule() {
                         <span className="badge badge-indigo">{item.indexName}</span>
                       </td>
                       <td className="text-xs text-muted">
-                        {formatDate(item.startDate)} → {formatDate(item.endDate)}
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>{formatDate(item.startDate)}<Icon name="arrowRight" size={13} />{formatDate(item.endDate)}</span>
                       </td>
                       <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                         {formatCurrency(item.principal)}
@@ -722,7 +702,7 @@ export default function CalculationsModule() {
                             title="Excluir cálculo"
                             aria-label={`Excluir ${item.title}`}
                           >
-                            <IconTrash />
+                            <Icon name="trash" size={15} />
                           </button>
                         </div>
                       </td>

@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { api, formatCurrency, formatDate } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { Icon } from '../components/Icons';
 
 const CATEGORY_OPTIONS = [
   { value: 'honorarios', label: 'Honorários Contratuais' },
@@ -47,61 +48,6 @@ const EMPTY_FORM = {
   caseId: '',
   notes: '',
 };
-
-function IconPlus() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <line x1="12" y1="5" x2="12" y2="19" />
-      <line x1="5" y1="12" x2="19" y2="12" />
-    </svg>
-  );
-}
-
-function IconSearch() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
-  );
-}
-
-function IconLock() {
-  return (
-    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </svg>
-  );
-}
-
-function IconCheck() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="20 6 9 17 4 12" />
-    </svg>
-  );
-}
-
-function IconEdit() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-    </svg>
-  );
-}
-
-function IconTrash() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-      <path d="M10 11v6M14 11v6" />
-      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-    </svg>
-  );
-}
 
 export default function FinanceModule() {
   const { user } = useAuth();
@@ -347,7 +293,7 @@ export default function FinanceModule() {
               border: '1px solid rgba(245, 158, 11, 0.3)',
             }}
           >
-            <IconLock />
+            <Icon name="lock" size={34} />
           </div>
           <span className="badge badge-amber mb-3">Acesso Restrito · RBAC</span>
           <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)', marginBottom: 10 }}>
@@ -376,7 +322,7 @@ export default function FinanceModule() {
         </div>
         <div className="page-actions">
           <button type="button" className="btn btn-primary" onClick={openCreateModal}>
-            <IconPlus />
+            <Icon name="plus" size={16} />
             Novo Lançamento
           </button>
         </div>
@@ -386,7 +332,7 @@ export default function FinanceModule() {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(195px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
           gap: 14,
           marginBottom: 20,
         }}
@@ -394,7 +340,7 @@ export default function FinanceModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Recebido</span>
-            <span className="kpi-icon" style={{ background: 'var(--green-soft)', color: 'var(--green)' }}>↓</span>
+            <span className="kpi-icon" style={{ background: 'var(--green-soft)', color: 'var(--green)' }}><Icon name="trending" size={18} /></span>
           </div>
           <div className="kpi-value text-green">{formatCurrency(summary.received)}</div>
           <div className="kpi-meta">Receitas pagas</div>
@@ -403,7 +349,7 @@ export default function FinanceModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>A Receber</span>
-            <span className="kpi-icon" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}>⏳</span>
+            <span className="kpi-icon" style={{ background: 'var(--gold-soft)', color: 'var(--gold)' }}><Icon name="hourglass" size={18} /></span>
           </div>
           <div className="kpi-value text-amber">{formatCurrency(summary.pending)}</div>
           <div className="kpi-meta">Receitas pendentes</div>
@@ -412,7 +358,7 @@ export default function FinanceModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Em Atraso</span>
-            <span className="kpi-icon" style={{ background: 'var(--red-soft)', color: 'var(--red)' }}>!</span>
+            <span className="kpi-icon" style={{ background: 'var(--red-soft)', color: 'var(--red)' }}><Icon name="alertTriangle" size={18} /></span>
           </div>
           <div className="kpi-value text-red">{formatCurrency(summary.overdue)}</div>
           <div className="kpi-meta">Receitas vencidas</div>
@@ -421,7 +367,7 @@ export default function FinanceModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Despesas</span>
-            <span className="kpi-icon" style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}>↑</span>
+            <span className="kpi-icon" style={{ background: 'var(--blue-soft)', color: 'var(--blue)' }}><Icon name="creditCard" size={18} /></span>
           </div>
           <div className="kpi-value">{formatCurrency(summary.expenses)}</div>
           <div className="kpi-meta">Total de saídas lançadas</div>
@@ -430,7 +376,7 @@ export default function FinanceModule() {
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Saldo Líquido</span>
-            <span className="kpi-icon">💰</span>
+            <span className="kpi-icon"><Icon name="wallet" size={18} /></span>
           </div>
           <div className={`kpi-value ${Number(summary.balance) >= 0 ? 'text-green' : 'text-red'}`}>
             {formatCurrency(summary.balance)}
@@ -442,8 +388,8 @@ export default function FinanceModule() {
       <div className="card">
         <div className="toolbar">
           <div className="toolbar-left">
-            <div className="search-box">
-              <span className="search-box-icon"><IconSearch /></span>
+            <div className="search-box" style={{ flex: '1 1 200px', minWidth: 0, maxWidth: '100%' }}>
+              <span className="search-box-icon"><Icon name="search" size={15} /></span>
               <input
                 type="search"
                 className="input"
@@ -456,7 +402,7 @@ export default function FinanceModule() {
 
             <select
               className="select"
-              style={{ width: 'auto', minWidth: 145 }}
+              style={{ flex: '1 1 140px', width: 'auto', minWidth: 0, maxWidth: '100%' }}
               value={typeFilter}
               onChange={(e) => setTypeFilter(e.target.value)}
               aria-label="Filtrar por tipo"
@@ -468,7 +414,7 @@ export default function FinanceModule() {
 
             <select
               className="select"
-              style={{ width: 'auto', minWidth: 150 }}
+              style={{ flex: '1 1 140px', width: 'auto', minWidth: 0, maxWidth: '100%' }}
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
               aria-label="Filtrar por status"
@@ -494,7 +440,7 @@ export default function FinanceModule() {
           </div>
         ) : filteredItems.length === 0 ? (
           <div className="empty-state">
-            <span className="empty-state-icon">💳</span>
+            <span className="empty-state-icon"><Icon name="creditCard" size={36} /></span>
             <strong>Nenhum lançamento encontrado</strong>
             <p>Ajuste os filtros ou registre uma nova receita de honorários ou despesa operacional.</p>
             <button type="button" className="btn btn-primary btn-sm" onClick={openCreateModal}>
@@ -575,7 +521,7 @@ export default function FinanceModule() {
                               onClick={() => handleMarkPaid(item)}
                               title="Baixa rápida: marcar como pago"
                             >
-                              <IconCheck />
+                              <Icon name="check" size={15} />
                               Marcar Pago
                             </button>
                           )}
@@ -587,7 +533,7 @@ export default function FinanceModule() {
                             title="Editar lançamento"
                             aria-label={`Editar ${item.title}`}
                           >
-                            <IconEdit />
+                            <Icon name="edit" size={15} />
                           </button>
                           <button
                             type="button"
@@ -597,7 +543,7 @@ export default function FinanceModule() {
                             title="Excluir lançamento"
                             aria-label={`Excluir ${item.title}`}
                           >
-                            <IconTrash />
+                            <Icon name="trash" size={15} />
                           </button>
                         </div>
                       </td>
@@ -624,7 +570,7 @@ export default function FinanceModule() {
                 onClick={() => setModalOpen(false)}
                 aria-label="Fechar"
               >
-                ×
+                <Icon name="x" size={16} />
               </button>
             </div>
 
