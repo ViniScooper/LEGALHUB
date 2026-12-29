@@ -13,7 +13,9 @@ import {
 } from './oracleDb.js';
 import { seedDatabase } from './seed.js';
 import { uploadBufferToOci, UPLOADS_DIR } from './ociUpload.js';
-import { runLegalAi } from './aiService.js';
+import { runLegalAi, extractTextFromBuffer } from './aiService.js';
+import { lookupProcessByCnj } from './datajudService.js';
+import https from 'https';
 
 const PORT = Number(process.env.PORT || 3010);
 const JWT_SECRET = (process.env.JWT_SECRET || '').trim();
@@ -243,6 +245,7 @@ function mapCase(row, clientMap = new Map(), userMap = new Map()) {
     priority: col(row, 'PRIORITY') || 'media',
     timeline: safeJsonParse(col(row, 'TIMELINE_JSON'), []),
     notes: col(row, 'NOTES') || '',
+    publicToken: col(row, 'PUBLIC_TOKEN') || null,
     createdAt: col(row, 'CREATED_AT'),
     updatedAt: col(row, 'UPDATED_AT'),
   };
@@ -968,6 +971,19 @@ app.delete('/api/clients/:id', requireAuth, async (req, res) => {
 });
 
 // ── 6. Processos / Cases ─────────────────────────────────────────────
+app.get('/api/cases/lookup-cnj', requireAuth, async (req, res) => {
+  const cnj = cleanStr(req.query?.cnj, 60);
+  if (!cnj) {
+    return res.status(400).json({ error: 'Informe o número CNJ para consulta.' });
+  }
+  try {
+    const data = await lookupProcessByCnj(cnj);
+    return res.json(data);
+  } catch (err) {
+    return res.status(err.statusCode || 502).json({ error: err.message || 'Falha ao consultar o DataJud CNJ.' });
+  }
+});
+
 app.get('/api/cases', requireAuth, async (req, res) => {
   const firmId = req.user.firmId;
   const { search = '', stage = '', area = '', priority = '' } = req.query;
@@ -1119,6 +1135,68 @@ app.post('/api/cases/:id/timeline', requireAuth, async (req, res) => {
 
   await logActivity(firmId, req.user.id, 'ANDAMENTO_REGISTRADO', 'case', id, `Andamento "${title}" adicionado em "${result.caseTitle}".`);
   return res.status(201).json({ entry, timeline: result.timeline });
+});
+
+app.post('/api/cases/:id/share-token', requireAuth, async (req, res) => {
+  const firmId = req.user.firmId;
+  const id = cleanStr(req.params.id, 64);
+  const rows = await executeOracleSql(
+    'SELECT ID, TITLE, PUBLIC_TOKEN FROM LGH_CASES WHERE ID = :id AND FIRM_ID = :firmId',
+    { id, firmId }
+  );
+  if (!rows.length) return res.status(404).json({ error: 'Processo não encontrado.' });
+
+  let token = col(rows[0], 'PUBLIC_TOKEN') || null;
+  if (!token) {
+    token = `lh-${crypto.randomBytes(9).toString('hex')}`;
+    await executeOracleSql(
+      'UPDATE LGH_CASES SET PUBLIC_TOKEN = :token, UPDATED_AT = :updatedAt WHERE ID = :id AND FIRM_ID = :firmId',
+      { token, updatedAt: new Date().toISOString(), id, firmId }
+    );
+    await logActivity(firmId, req.user.id, 'LINK_ACOMPANHAMENTO', 'case', id, `Gerou link de acompanhamento para "${col(rows[0], 'TITLE')}".`);
+  }
+  return res.json({ token, caseId: id });
+});
+
+// Rota pública (sem JWT) para cliente acompanhar andamento do processo
+app.get('/api/track/:token', async (req, res) => {
+  const token = cleanStr(req.params.token, 120);
+  if (!token) return res.status(400).json({ error: 'Token inválido.' });
+
+  const rows = await executeOracleSql(
+    'SELECT ID, FIRM_ID, TITLE, CNJ_NUMBER, COURT, AREA, STAGE, TIMELINE_JSON, UPDATED_AT FROM LGH_CASES WHERE PUBLIC_TOKEN = :token',
+    { token }
+  );
+  if (!rows.length) {
+    return res.status(404).json({ error: 'Link de acompanhamento inválido ou desativado.' });
+  }
+  const c = rows[0];
+  const caseId = col(c, 'ID');
+  const firmId = col(c, 'FIRM_ID');
+
+  const [firmRows, docsRows] = await Promise.all([
+    executeOracleSql('SELECT NAME FROM LGH_FIRMS WHERE ID = :id', { id: firmId }),
+    executeOracleSql(
+      `SELECT TITLE, COLLECT_TOKEN, STATUS FROM LGH_DOCUMENTS WHERE CASE_ID = :caseId AND FIRM_ID = :firmId AND STATUS = 'pendente' AND COLLECT_TOKEN IS NOT NULL`,
+      { caseId, firmId }
+    ),
+  ]);
+
+  return res.json({
+    firmName: col(firmRows[0], 'NAME') || 'Escritório Jurídico',
+    title: col(c, 'TITLE'),
+    cnjNumber: col(c, 'CNJ_NUMBER') || null,
+    court: col(c, 'COURT') || null,
+    area: col(c, 'AREA') || null,
+    stage: col(c, 'STAGE') || 'distribuicao',
+    updatedAt: col(c, 'UPDATED_AT'),
+    timeline: safeJsonParse(col(c, 'TIMELINE_JSON'), []).slice().reverse(),
+    pendingDocuments: docsRows.map((d) => ({
+      title: col(d, 'TITLE'),
+      collectToken: col(d, 'COLLECT_TOKEN'),
+      status: col(d, 'STATUS'),
+    })),
+  });
 });
 
 app.delete('/api/cases/:id', requireAuth, async (req, res) => {
@@ -2147,6 +2225,137 @@ app.post('/api/ai/assist', requireAuth, async (req, res) => {
     model: aiResult.model,
     createdAt: now,
   });
+});
+
+app.post('/api/ai/assist-file', requireAuth, upload.single('file'), async (req, res) => {
+  const firmId = req.user.firmId;
+  const file = req.file;
+  if (!file || !file.buffer) {
+    return res.status(400).json({ error: 'Anexe um arquivo PDF ou TXT para análise.' });
+  }
+  const userPrompt = cleanStr(req.body?.prompt, 4000) || 'Analise o documento anexado e destaque riscos, obrigações e prazos.';
+  const taskType = cleanStr(req.body?.taskType, 80) || 'resumo';
+  const caseId = cleanStr(req.body?.caseId, 64);
+
+  const extracted = extractTextFromBuffer(file.buffer, file.originalname, file.mimetype);
+  if (!extracted || extracted.length < 20) {
+    return res.status(422).json({
+      error: 'Não foi possível extrair texto deste PDF (pode ser imagem escaneada). Cole o texto manualmente ou envie um PDF pesquisável/TXT.',
+    });
+  }
+
+  let caseContext = null;
+  if (caseId) {
+    const [caseRows, { clientMap }] = await Promise.all([
+      executeOracleSql('SELECT * FROM LGH_CASES WHERE ID = :id AND FIRM_ID = :firmId', { id: caseId, firmId }),
+      getFirmLookupMaps(firmId),
+    ]);
+    if (caseRows.length) {
+      const c = caseRows[0];
+      caseContext = {
+        title: col(c, 'TITLE'),
+        cnjNumber: col(c, 'CNJ_NUMBER'),
+        court: col(c, 'COURT'),
+        area: col(c, 'AREA'),
+        stage: col(c, 'STAGE'),
+        clientName: clientMap.get(col(c, 'CLIENT_ID')) || null,
+        notes: col(c, 'NOTES') || '',
+      };
+    }
+  }
+
+  const combinedPrompt = `${userPrompt}\n\n---\nCONTEÚDO EXTRAÍDO DO ARQUIVO "${file.originalname}":\n${extracted.slice(0, 10000)}`;
+  const aiResult = await runLegalAi({ taskType, prompt: combinedPrompt, caseContext });
+  const id = crypto.randomUUID();
+  const now = new Date().toISOString();
+
+  await executeOracleSql(
+    `INSERT INTO LGH_AI_HISTORY (ID, FIRM_ID, USER_ID, CASE_ID, PROMPT, RESPONSE, TASK_TYPE, CREATED_AT)
+     VALUES (:id, :firmId, :userId, :caseId, :prompt, :response, :taskType, :createdAt)`,
+    {
+      id,
+      firmId,
+      userId: req.user.id,
+      caseId: caseContext ? caseId : null,
+      prompt: `[Arquivo: ${file.originalname}] ${userPrompt}`,
+      response: aiResult.response,
+      taskType,
+      createdAt: now,
+    }
+  );
+
+  await logActivity(firmId, req.user.id, 'IA_ANALISE_ARQUIVO', 'ai', id, `Analisou "${file.originalname}" com LegalHub IA (${taskType}).`);
+  return res.json({
+    id,
+    fileName: file.originalname,
+    extractedChars: extracted.length,
+    response: aiResult.response,
+    suggestedDeadline: aiResult.suggestedDeadline,
+    model: aiResult.model,
+    createdAt: now,
+  });
+});
+
+// ── 16.5 Resumo Diário de Prazos (WhatsApp Digest) ───────────────────
+async function buildDailyDigestData(firmId) {
+  const [firmRows, dlRows, { caseMap, userMap }] = await Promise.all([
+    executeOracleSql('SELECT NAME FROM LGH_FIRMS WHERE ID = :id', { id: firmId }),
+    executeOracleSql(
+      `SELECT * FROM LGH_DEADLINES WHERE FIRM_ID = :firmId AND STATUS = 'pendente' ORDER BY DUE_DATE ASC`,
+      { firmId }
+    ),
+    getFirmLookupMaps(firmId),
+  ]);
+  const firmName = col(firmRows[0], 'NAME') || 'LEGALHUB';
+  const mapped = dlRows.map((r) => mapDeadline(r, caseMap, userMap));
+  const urgent = mapped.filter((d) => d.daysRemaining !== null && d.daysRemaining <= 2);
+  const overdue = urgent.filter((d) => d.daysRemaining < 0);
+  const dueToday = urgent.filter((d) => d.daysRemaining === 0);
+  const dueSoon = urgent.filter((d) => d.daysRemaining > 0 && d.daysRemaining <= 2);
+
+  const lines = [
+    `*LEGALHUB — Resumo Diário de Prazos*`,
+    `Escritório: ${firmName}`,
+    `Total pendente: ${mapped.length} | Críticos (até 48h): ${urgent.length}`,
+    '',
+  ];
+  if (urgent.length === 0) {
+    lines.push('Nenhum prazo atrasado ou vencendo nas próximas 48h.');
+  } else {
+    for (const d of urgent.slice(0, 12)) {
+      const tag = d.daysRemaining < 0 ? `ATRASADO (${Math.abs(d.daysRemaining)}d)` : d.daysRemaining === 0 ? 'VENCE HOJE' : `D-${d.daysRemaining}`;
+      lines.push(`• [${tag}] ${d.title} (${d.dueDate})${d.responsibleName ? ` — ${d.responsibleName}` : ''}`);
+    }
+  }
+  const whatsappText = lines.join('\n');
+  return {
+    firmName,
+    summary: { totalPending: mapped.length, urgentCount: urgent.length, overdueCount: overdue.length, dueTodayCount: dueToday.length, dueSoonCount: dueSoon.length },
+    deadlines: urgent,
+    whatsappText,
+    waUrl: `https://wa.me/?text=${encodeURIComponent(whatsappText)}`,
+  };
+}
+
+app.get('/api/automations/daily-digest', requireAuth, async (req, res) => {
+  const data = await buildDailyDigestData(req.user.firmId);
+  return res.json(data);
+});
+
+app.post('/api/automations/daily-digest/send', requireAuth, async (req, res) => {
+  const data = await buildDailyDigestData(req.user.firmId);
+  const phone = (process.env.WHATSAPP_PHONE || '').trim();
+  const apiKey = (process.env.WHATSAPP_APIKEY || '').trim();
+  if (!phone || !apiKey) {
+    return res.json({ sent: false, reason: 'callmebot_not_configured', ...data });
+  }
+  const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}&text=${encodeURIComponent(data.whatsappText)}&apikey=${encodeURIComponent(apiKey)}`;
+  const sentOk = await new Promise((resolve) => {
+    const r = https.get(url, { timeout: 8000 }, (resp) => { resp.resume(); resolve(resp.statusCode >= 200 && resp.statusCode < 300); });
+    r.on('timeout', () => { r.destroy(); resolve(false); });
+    r.on('error', () => resolve(false));
+  });
+  return res.json({ sent: sentOk, ...data });
 });
 
 // ── 17. Activity Log ─────────────────────────────────────────────────

@@ -108,6 +108,7 @@ export const api = {
 
   // Cases (Processos)
   getCases: (params) => request(`/api/cases${toQueryString(params)}`),
+  lookupCnj: (cnj) => request(`/api/cases/lookup-cnj${toQueryString({ cnj })}`),
   createCase: (data) =>
     request('/api/cases', { method: 'POST', body: data }),
   updateCase: (id, data) =>
@@ -116,6 +117,12 @@ export const api = {
     request(`/api/cases/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   addCaseTimeline: (id, data) =>
     request(`/api/cases/${encodeURIComponent(id)}/timeline`, { method: 'POST', body: data }),
+  generateCaseShareToken: (id) =>
+    request(`/api/cases/${encodeURIComponent(id)}/share-token`, { method: 'POST' }),
+
+  // Public Case Track (Portal do Cliente)
+  getPublicCaseTrack: (token) =>
+    request(`/api/track/${encodeURIComponent(token)}`, { skipAuth: true }),
 
   // Deadlines (Prazos)
   getDeadlines: (params) => request(`/api/deadlines${toQueryString(params)}`),
@@ -182,6 +189,9 @@ export const api = {
     request(`/api/automations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   runAutomation: (id) =>
     request(`/api/automations/${encodeURIComponent(id)}/run`, { method: 'POST' }),
+  getDailyDigest: () => request('/api/automations/daily-digest'),
+  sendDailyDigest: () =>
+    request('/api/automations/daily-digest/send', { method: 'POST' }),
 
   // Team
   getTeam: () => request('/api/team'),
@@ -197,6 +207,8 @@ export const api = {
   getAiHistory: () => request('/api/ai/history'),
   runAiAssist: (data) =>
     request('/api/ai/assist', { method: 'POST', body: data }),
+  runAiAssistFile: (formData) =>
+    request('/api/ai/assist-file', { method: 'POST', body: formData }),
 
   // Platform Admin (Aprovação & Gestão de Escritórios)
   getAdminRequests: (params) => request(`/api/admin/requests${toQueryString(params)}`),

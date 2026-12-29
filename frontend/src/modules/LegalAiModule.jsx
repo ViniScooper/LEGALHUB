@@ -4,6 +4,16 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Icon } from '../components/Icons';
 
+const MAX_FILE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_EXTENSIONS = ['.pdf', '.txt', '.md', '.csv'];
+
+function formatFileSize(bytes) {
+  const num = Number(bytes) || 0;
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1).replace('.', ',')} KB`;
+  return `${(num / (1024 * 1024)).toFixed(2).replace('.', ',')} MB`;
+}
+
 const TASK_MODES = [
   {
     id: 'resumo',
@@ -288,10 +298,12 @@ export default function LegalAiModule() {
   const { user, firm } = useAuth();
   const { toast } = useToast();
   const resultRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   const [mode, setMode] = useState('resumo');
   const [selectedCaseId, setSelectedCaseId] = useState('');
   const [prompt, setPrompt] = useState('');
+  const [attachedFile, setAttachedFile] = useState(null);
   const [cases, setCases] = useState([]);
   const [history, setHistory] = useState([]);
   const [loadingInit, setLoadingInit] = useState(true);
@@ -325,30 +337,75 @@ export default function LegalAiModule() {
     loadData();
   }, [loadData]);
 
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const lowerName = file.name.toLowerCase();
+    const isAllowedExt = ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+    if (!isAllowedExt) {
+      toast.error('Formato não suportado. Envie arquivos PDF, TXT, MD ou CSV.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    if (file.size > MAX_FILE_BYTES) {
+      toast.error('O arquivo excede o limite máximo de 10 MB.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    setAttachedFile(file);
+  };
+
+  const handleRemoveFile = () => {
+    setAttachedFile(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const handleAnalyze = async (e) => {
     e.preventDefault();
     const cleanPrompt = prompt.trim();
-    if (!cleanPrompt) {
-      toast.error('Descreva a solicitação ou escolha um prompt de exemplo.');
+    if (!cleanPrompt && !attachedFile) {
+      toast.error('Descreva a solicitação, escolha um exemplo ou anexe um arquivo PDF/TXT.');
       return;
     }
 
     setRunning(true);
     try {
-      const res = await api.runAiAssist({
-        taskType: mode,
-        prompt: cleanPrompt,
-        caseId: selectedCaseId || undefined,
-      });
+      let res;
+      const effectivePrompt =
+        cleanPrompt || `Realize a análise (${currentMode.shortLabel}) do documento anexado.`;
+
+      if (attachedFile) {
+        const formData = new FormData();
+        formData.append('file', attachedFile);
+        formData.append('taskType', mode);
+        formData.append('prompt', effectivePrompt);
+        if (selectedCaseId) {
+          formData.append('caseId', selectedCaseId);
+        }
+        res = await api.runAiAssistFile(formData);
+      } else {
+        res = await api.runAiAssist({
+          taskType: mode,
+          prompt: effectivePrompt,
+          caseId: selectedCaseId || undefined,
+        });
+      }
 
       const linkedCase = cases.find((c) => c.id === selectedCaseId);
       const nextResult = {
         id: res.id,
         taskType: mode,
-        prompt: cleanPrompt,
+        prompt: effectivePrompt,
         response: res.response || '',
         suggestedDeadline: res.suggestedDeadline || null,
         model: res.model || 'legalhub-ai',
+        fileName: res.fileName || (attachedFile ? attachedFile.name : null),
+        extractedChars: typeof res.extractedChars === 'number' ? res.extractedChars : null,
         caseId: selectedCaseId || null,
         caseTitle: linkedCase ? linkedCase.title : null,
         createdAt: res.createdAt || new Date().toISOString(),
@@ -362,12 +419,18 @@ export default function LegalAiModule() {
           taskType: nextResult.taskType,
           prompt: nextResult.prompt,
           response: nextResult.response,
+          model: nextResult.model,
+          fileName: nextResult.fileName,
           caseId: nextResult.caseId,
           caseTitle: nextResult.caseTitle,
           createdAt: nextResult.createdAt,
         },
         ...prev.filter((h) => h.id !== nextResult.id),
       ]);
+
+      if (attachedFile) {
+        handleRemoveFile();
+      }
       toast.success('Análise jurídica concluída!');
 
       setTimeout(() => {
@@ -420,7 +483,9 @@ export default function LegalAiModule() {
       prompt: item.prompt || '',
       response: item.response || '',
       suggestedDeadline: null,
-      model: 'histórico',
+      model: item.model || 'histórico',
+      fileName: item.fileName || null,
+      extractedChars: typeof item.extractedChars === 'number' ? item.extractedChars : null,
       caseId: item.caseId || null,
       caseTitle: item.caseTitle || null,
       createdAt: item.createdAt,
@@ -437,6 +502,7 @@ export default function LegalAiModule() {
   };
 
   const isDeadlineApproved = activeResult ? approvedDeadlineIds.has(activeResult.id) : false;
+  const isFallbackModel = activeResult?.model === 'fallback-local';
 
   return (
     <div>
@@ -537,7 +603,7 @@ export default function LegalAiModule() {
                   <span>{currentMode.label}</span>
                 </h2>
                 <p className="card-subtitle">
-                  Vincule um processo real para enriquecer o contexto da análise.
+                  Vincule um processo real ou anexe um documento PDF/TXT para enriquecer a análise.
                 </p>
               </div>
               <span className="badge badge-gray">Modo: {currentMode.shortLabel}</span>
@@ -593,14 +659,67 @@ export default function LegalAiModule() {
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   placeholder={currentMode.placeholder}
-                  required
+                  required={!attachedFile}
                 />
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="field-hint">
                     Revise sempre teses, datas e fundamentos antes do protocolo.
                   </span>
                   <span className="text-xs text-muted">{prompt.length}/6000</span>
                 </div>
+              </div>
+
+              {/* Compact File Attachment Area */}
+              <div className="field">
+                <input
+                  ref={fileInputRef}
+                  id="ai-file-input"
+                  type="file"
+                  accept=".pdf,.txt,.md,.csv"
+                  onChange={handleFileChange}
+                  style={{ display: 'none' }}
+                />
+
+                {!attachedFile ? (
+                  <div className="flex items-center flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={running}
+                    >
+                      <Icon name="paperclip" size={14} />
+                      <span>Anexar PDF ou TXT (opcional)</span>
+                    </button>
+                    <span className="text-xs text-muted">PDF, TXT, MD ou CSV · máx. 10 MB</span>
+                  </div>
+                ) : (
+                  <div className="ai-file-preview">
+                    <div className="ai-file-preview-info">
+                      <span className="ai-file-preview-icon">
+                        <Icon name="fileText" size={16} />
+                      </span>
+                      <div style={{ minWidth: 0 }}>
+                        <strong className="truncate" style={{ display: 'block', fontSize: '0.84rem', color: 'var(--text)' }}>
+                          {attachedFile.name}
+                        </strong>
+                        <span className="text-xs text-muted">
+                          {formatFileSize(attachedFile.size)} · Pronto para análise
+                        </span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-icon btn-sm"
+                      onClick={handleRemoveFile}
+                      disabled={running}
+                      aria-label="Remover arquivo anexado"
+                      title="Remover arquivo"
+                    >
+                      <Icon name="x" size={14} />
+                    </button>
+                  </div>
+                )}
               </div>
 
               <div className="flex items-center justify-between flex-wrap gap-2 mt-2">
@@ -610,15 +729,16 @@ export default function LegalAiModule() {
                   onClick={() => {
                     setPrompt('');
                     setSelectedCaseId('');
+                    handleRemoveFile();
                   }}
-                  disabled={running || (!prompt && !selectedCaseId)}
+                  disabled={running || (!prompt && !selectedCaseId && !attachedFile)}
                 >
                   Limpar campos
                 </button>
                 <button
                   type="submit"
                   className="btn btn-primary"
-                  disabled={running || !prompt.trim()}
+                  disabled={running || (!prompt.trim() && !attachedFile)}
                 >
                   {running ? (
                     <>
@@ -652,11 +772,24 @@ export default function LegalAiModule() {
                         {TASK_LABELS[activeResult.taskType] || activeResult.taskType}
                       </span>
                       {activeResult.model && (
-                        <span className="badge badge-gray">{activeResult.model}</span>
+                        <span className={`badge ${isFallbackModel ? 'badge-amber' : 'badge-gray'}`}>
+                          {isFallbackModel ? 'Modo Contingência' : activeResult.model}
+                        </span>
+                      )}
+                      {activeResult.fileName && (
+                        <span className="badge badge-teal" title={activeResult.fileName}>
+                          <Icon name="paperclip" size={12} />
+                          <span style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {activeResult.fileName}
+                          </span>
+                        </span>
                       )}
                     </div>
                     <p className="card-subtitle">
                       {activeResult.caseTitle ? `Processo: ${activeResult.caseTitle} · ` : ''}
+                      {activeResult.extractedChars !== null && activeResult.extractedChars !== undefined
+                        ? `${activeResult.extractedChars.toLocaleString('pt-BR')} caracteres extraídos · `
+                        : ''}
                       {formatDateTime(activeResult.createdAt)}
                     </p>
                   </div>
@@ -851,6 +984,12 @@ export default function LegalAiModule() {
                       <div className="text-xs text-muted flex items-center gap-1" style={{ minWidth: 0 }}>
                         <Icon name="folder" size={15} />
                         <span className="truncate">{item.caseTitle}</span>
+                      </div>
+                    )}
+                    {item.fileName && (
+                      <div className="text-xs text-muted flex items-center gap-1" style={{ minWidth: 0 }}>
+                        <Icon name="paperclip" size={13} />
+                        <span className="truncate">{item.fileName}</span>
                       </div>
                     )}
                   </button>

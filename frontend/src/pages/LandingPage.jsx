@@ -117,6 +117,41 @@ const HUB_MODULES = [
   },
 ];
 
+const SHOWCASE_ITEMS = [
+  {
+    id: 'dashboard',
+    label: 'Dashboard Executivo',
+    icon: 'dashboard',
+    image: '/showcase/legalhub_dashboard.png',
+    alt: 'Captura de tela real do Dashboard Executivo do LEGALHUB',
+    caption: 'Visão executiva consolidada em tempo real',
+    description:
+      'Acompanhe prazos fatais das próximas 48 horas, processos ativos, receita mensal e últimas ações da equipe sem alternar entre planilhas.',
+  },
+  {
+    id: 'processos',
+    label: 'Processos Kanban',
+    icon: 'scales',
+    image: '/showcase/legalhub_processos.png',
+    alt: 'Captura de tela real da gestão de Processos em Kanban do LEGALHUB',
+    caption: 'Fluxo processual visual por fase',
+    description:
+      'Organize toda a carteira em colunas claras — de distribuição e instrução até sentença e recurso — com consulta rápida por CNJ e cliente.',
+  },
+  {
+    id: 'analytics',
+    label: 'Analytics & BI',
+    icon: 'barChart',
+    image: '/showcase/legalhub_analytics.png',
+    alt: 'Captura de tela real do painel Analytics e BI do LEGALHUB',
+    caption: 'Indicadores estratégicos para sócios',
+    description:
+      'Tome decisões baseadas em dados com visão clara da distribuição por área, performance financeira e eficiência operacional do escritório.',
+  },
+];
+
+const HOURLY_LEGAL_RATE = 110;
+
 const PLANS = [
   {
     id: 'LEGALHUB Start — R$ 149/mês',
@@ -187,10 +222,21 @@ const FAQS = [
   },
 ];
 
+function formatBRL(value) {
+  return Number(value || 0).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0,
+  });
+}
+
 export function LandingPage() {
   const { isDark, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedId, setSelectedId] = useState('dashboard');
+  const [showcaseId, setShowcaseId] = useState('dashboard');
+  const [lawyers, setLawyers] = useState(5);
+  const [activeCases, setActiveCases] = useState(180);
   const [openFaq, setOpenFaq] = useState(0);
   const [form, setForm] = useState({
     nome: '',
@@ -202,6 +248,13 @@ export function LandingPage() {
   const [feedback, setFeedback] = useState('');
 
   const activeModule = HUB_MODULES.find((m) => m.id === selectedId) || HUB_MODULES[0];
+  const activeShowcase = SHOWCASE_ITEMS.find((s) => s.id === showcaseId) || SHOWCASE_ITEMS[0];
+
+  const savedHoursPerMonth = Math.round(lawyers * 12 + activeCases * 0.18);
+  const estimatedMonthlySavings = savedHoursPerMonth * HOURLY_LEGAL_RATE;
+
+  const lawyersProgress = ((lawyers - 1) / (30 - 1)) * 100;
+  const casesProgress = ((activeCases - 20) / (1000 - 20)) * 100;
 
   const handleChoosePlan = (planId) => {
     setForm((prev) => ({ ...prev, plano: planId }));
@@ -240,6 +293,8 @@ export function LandingPage() {
 
           <nav className={`lh-nav-links ${menuOpen ? 'open' : ''}`}>
             <a href="#ecossistema" onClick={() => setMenuOpen(false)}>12 Módulos</a>
+            <a href="#por-dentro" onClick={() => setMenuOpen(false)}>Por dentro</a>
+            <a href="#roi" onClick={() => setMenuOpen(false)}>Calculadora ROI</a>
             <a href="#planos" onClick={() => setMenuOpen(false)}>Planos</a>
             <a href="#faq" onClick={() => setMenuOpen(false)}>Dúvidas</a>
             <button
@@ -273,7 +328,7 @@ export function LandingPage() {
         <div className="lh-container">
           <div className="lh-hero-top">
             <span className="lh-eyebrow">
-              <span className="lh-pulse" /> LEGALHUB • Everything for Legal Operations
+              <span className="lh-pulse" /> LEGALHUB · Everything for Legal Operations
             </span>
             <h1>Seu escritório. Um só lugar.</h1>
             <p className="lh-hero-sub">
@@ -281,7 +336,8 @@ export function LandingPage() {
             </p>
             <div className="lh-hero-actions">
               <Link to="/login" className="lh-btn lh-btn-primary">
-                Entrar na Plataforma →
+                <span>Entrar na Plataforma</span>
+                <Icon name="arrowRight" size={16} />
               </Link>
               <a href="#planos" className="lh-btn lh-btn-ghost">
                 Ver Planos
@@ -347,7 +403,8 @@ export function LandingPage() {
                   ))}
                 </ul>
                 <a href="#demo" className="lh-btn lh-btn-primary lh-btn-sm">
-                  Agendar demonstração de {activeModule.name} →
+                  <span>Agendar demonstração de {activeModule.name}</span>
+                  <Icon name="arrowRight" size={14} />
                 </a>
               </div>
             </div>
@@ -362,6 +419,166 @@ export function LandingPage() {
           <div className="lh-stat"><strong>-60%</strong><span>Menos trabalho operacional</span></div>
           <div className="lh-stat"><strong>100%</strong><span>Em nuvem e adequado à LGPD</span></div>
           <div className="lh-stat"><strong>24h</strong><span>Implantação assistida</span></div>
+        </div>
+      </section>
+
+      {/* VEJA O LEGALHUB POR DENTRO (SHOWCASE REAL) */}
+      <section className="lh-section" id="por-dentro">
+        <div className="lh-container">
+          <div className="lh-section-header">
+            <span className="lh-section-tag">Interface Real</span>
+            <h2>Veja o LEGALHUB por dentro</h2>
+            <p>
+              Telas limpas, rápidas e pensadas para a rotina de escritórios que exigem clareza operacional.
+            </p>
+          </div>
+
+          <div className="lh-showcase-controls" role="tablist" aria-label="Visualizações do sistema">
+            {SHOWCASE_ITEMS.map((item) => {
+              const isActive = item.id === activeShowcase.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`lh-showcase-tab ${isActive ? 'active' : ''}`}
+                  onClick={() => setShowcaseId(item.id)}
+                >
+                  <Icon name={item.icon} size={15} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="lh-showcase-frame">
+            <div className="lh-showcase-viewport">
+              <img
+                src={activeShowcase.image}
+                alt={activeShowcase.alt}
+                className="lh-showcase-img"
+                loading="lazy"
+              />
+            </div>
+            <div className="lh-showcase-caption">
+              <div className="lh-showcase-caption-head">
+                <span className="lh-showcase-caption-icon">
+                  <Icon name={activeShowcase.icon} size={17} />
+                </span>
+                <div>
+                  <strong>{activeShowcase.caption}</strong>
+                  <span className="lh-showcase-caption-label">{activeShowcase.label}</span>
+                </div>
+              </div>
+              <p>{activeShowcase.description}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CALCULADORA INTERATIVA DE ECONOMIA (ROI) */}
+      <section className="lh-section lh-section-alt" id="roi">
+        <div className="lh-container">
+          <div className="lh-section-header">
+            <span className="lh-section-tag">Simulador de ROI</span>
+            <h2>Quanto tempo e dinheiro seu escritório economiza por mês</h2>
+            <p>
+              Ajuste o tamanho da sua equipe e o volume da carteira para estimar o retorno operacional com o LEGALHUB.
+            </p>
+          </div>
+
+          <div className="lh-roi-card">
+            <div className="lh-roi-inputs">
+              <div className="lh-roi-control">
+                <div className="lh-roi-control-head">
+                  <label htmlFor="roi-lawyers">
+                    <Icon name="users" size={16} />
+                    <span>Advogados na equipe</span>
+                  </label>
+                  <strong className="lh-roi-pill">{lawyers} {lawyers === 1 ? 'advogado' : 'advogados'}</strong>
+                </div>
+                <input
+                  id="roi-lawyers"
+                  type="range"
+                  min={1}
+                  max={30}
+                  step={1}
+                  value={lawyers}
+                  onChange={(e) => setLawyers(Number(e.target.value))}
+                  className="lh-range"
+                  style={{ '--range-pct': `${lawyersProgress}%` }}
+                />
+                <div className="lh-roi-scale">
+                  <span>1</span>
+                  <span>15</span>
+                  <span>30</span>
+                </div>
+              </div>
+
+              <div className="lh-roi-control">
+                <div className="lh-roi-control-head">
+                  <label htmlFor="roi-cases">
+                    <Icon name="scales" size={16} />
+                    <span>Processos ativos</span>
+                  </label>
+                  <strong className="lh-roi-pill">{activeCases.toLocaleString('pt-BR')} processos</strong>
+                </div>
+                <input
+                  id="roi-cases"
+                  type="range"
+                  min={20}
+                  max={1000}
+                  step={10}
+                  value={activeCases}
+                  onChange={(e) => setActiveCases(Number(e.target.value))}
+                  className="lh-range"
+                  style={{ '--range-pct': `${casesProgress}%` }}
+                />
+                <div className="lh-roi-scale">
+                  <span>20</span>
+                  <span>500</span>
+                  <span>1.000</span>
+                </div>
+              </div>
+
+              <p className="lh-roi-note">
+                <Icon name="clock" size={14} />
+                <span>
+                  Estimativa calculada com base em <strong>R$ 110/hora técnica jurídica</strong> e redução de tarefas repetitivas (prazos, peças, cobranças e consolidação de dados).
+                </span>
+              </p>
+            </div>
+
+            <div className="lh-roi-results">
+              <div className="lh-roi-metric">
+                <span className="lh-roi-metric-label">Horas economizadas/mês</span>
+                <strong className="lh-roi-metric-value">
+                  {savedHoursPerMonth.toLocaleString('pt-BR')} h
+                </strong>
+                <span className="lh-roi-metric-sub">
+                  Mais tempo estratégico para clientes e teses
+                </span>
+              </div>
+
+              <div className="lh-roi-divider" />
+
+              <div className="lh-roi-metric">
+                <span className="lh-roi-metric-label">Economia estimada/mês</span>
+                <strong className="lh-roi-metric-value lh-roi-accent">
+                  {formatBRL(estimatedMonthlySavings)}
+                </strong>
+                <span className="lh-roi-metric-sub">
+                  Equivalente a {formatBRL(estimatedMonthlySavings * 12)} por ano
+                </span>
+              </div>
+
+              <a href="#demo" className="lh-btn lh-btn-primary lh-btn-full">
+                <span>Solicitar demonstração</span>
+                <Icon name="arrowRight" size={16} />
+              </a>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -403,7 +620,8 @@ export function LandingPage() {
                   className={`lh-btn lh-btn-full ${plan.featured ? 'lh-btn-primary' : 'lh-btn-ghost'}`}
                   onClick={() => handleChoosePlan(plan.id)}
                 >
-                  {plan.period ? 'Agendar Demonstração →' : 'Falar com Consultor →'}
+                  <span>{plan.period ? 'Agendar Demonstração' : 'Falar com Consultor'}</span>
+                  <Icon name="arrowRight" size={15} />
                 </button>
               </div>
             ))}
@@ -536,7 +754,8 @@ export function LandingPage() {
             </div>
 
             <button type="submit" className="lh-btn lh-btn-primary lh-btn-full">
-              Agendar Demonstração pelo WhatsApp →
+              <span>Agendar Demonstração pelo WhatsApp</span>
+              <Icon name="arrowRight" size={16} />
             </button>
             <p className="lh-feedback" role="status" aria-live="polite">{feedback}</p>
           </form>

@@ -339,5 +339,21 @@ export async function ensureLegalHubSchema() {
       throw err;
     }
   }
+
+  // Migrações aditivas idempotentes
+  const migrations = [
+    'ALTER TABLE LGH_CASES ADD (PUBLIC_TOKEN VARCHAR2(120))',
+  ];
+  for (const alter of migrations) {
+    try {
+      await executeOracleSql(alter);
+    } catch (err) {
+      // ORA-01430: coluna já existe
+      if (err.oracleErrorCode === 1430 || /ORA-01430/i.test(err.message)) {
+        continue;
+      }
+      throw err;
+    }
+  }
   return true;
 }

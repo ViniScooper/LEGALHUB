@@ -100,6 +100,22 @@ function formatActionLabel(action) {
   return map[action] || String(action || 'Atividade').replace(/_/g, ' ');
 }
 
+async function copyToClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand('copy');
+  document.body.removeChild(ta);
+  if (!ok) throw new Error('Falha ao copiar o texto.');
+}
+
 export default function DashboardModule() {
   const { user, firm } = useAuth();
   const { toast } = useToast();
@@ -109,6 +125,13 @@ export default function DashboardModule() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [togglingId, setTogglingId] = useState(null);
+
+  // WhatsApp Daily Digest Modal state
+  const [digestOpen, setDigestOpen] = useState(false);
+  const [digestLoading, setDigestLoading] = useState(false);
+  const [digestError, setDigestError] = useState('');
+  const [digestData, setDigestData] = useState(null);
+  const [digestCopied, setDigestCopied] = useState(false);
 
   const loadDashboard = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -128,6 +151,46 @@ export default function DashboardModule() {
   useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
+
+  useEffect(() => {
+    if (!digestOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setDigestOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [digestOpen]);
+
+  const handleOpenDigest = async () => {
+    setDigestOpen(true);
+    setDigestLoading(true);
+    setDigestError('');
+    setDigestCopied(false);
+    try {
+      const res = await api.getDailyDigest();
+      setDigestData(res || null);
+    } catch (err) {
+      setDigestError(err?.message || 'Não foi possível gerar o resumo diário para WhatsApp.');
+      setDigestData(null);
+    } finally {
+      setDigestLoading(false);
+    }
+  };
+
+  const handleCopyDigest = async () => {
+    const text = digestData?.whatsappText || '';
+    if (!text) return;
+    try {
+      await copyToClipboard(text);
+      setDigestCopied(true);
+      toast.success('Resumo copiado para a área de transferência.');
+      setTimeout(() => setDigestCopied(false), 2500);
+    } catch {
+      toast.error('Não foi possível copiar o resumo.');
+    }
+  };
 
   const handleToggleDeadline = async (deadline) => {
     if (!deadline?.id || togglingId) return;
@@ -185,6 +248,12 @@ export default function DashboardModule() {
   }, [data?.casesByStage]);
 
   const firstName = getDisplayName(user?.name);
+  const digestSummary = digestData?.summary || {};
+  const overdueCount = Number(digestSummary.overdueCount ?? digestData?.overdueCount ?? 0);
+  const dueTodayCount = Number(digestSummary.dueTodayCount ?? digestData?.dueTodayCount ?? 0);
+  const dueSoonCount = Number(digestSummary.dueSoonCount ?? digestData?.dueSoonCount ?? 0);
+  const waUrl = digestData?.waUrl || '';
+  const whatsappText = digestData?.whatsappText || '';
 
   if (loading) {
     return (
@@ -354,14 +423,25 @@ export default function DashboardModule() {
       {/* Linha Principal: Prazos Fatais & Processos por Fase */}
       <div className="grid-2 mb-4">
         <section className="card" style={{ minWidth: 0 }}>
-          <div className="card-header">
+          <div className="card-header" style={{ flexWrap: 'wrap', gap: 10 }}>
             <div>
               <h2 className="card-title">Prazos Fatais &amp; Urgentes (48h)</h2>
               <p className="card-subtitle">Baixa rápida em 1 clique direto do painel</p>
             </div>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/app/prazos')}>
-              Ver todos
-            </button>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleOpenDigest}
+                title="Gerar resumo diário de prazos para WhatsApp"
+              >
+                <Icon name="messageSquare" size={14} />
+                <span>Resumo WhatsApp</span>
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => navigate('/app/prazos')}>
+                Ver todos
+              </button>
+            </div>
           </div>
           <div className="card-body">
             {urgentDeadlines.length === 0 ? (
@@ -582,6 +662,147 @@ export default function DashboardModule() {
           </div>
         </section>
       </div>
+
+      {/* Modal: Resumo Diário para WhatsApp */}
+      {digestOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="digest-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDigestOpen(false);
+          }}
+        >
+          <div className="modal">
+            <div className="modal-header">
+              <div className="flex items-center gap-2">
+                <span
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 9,
+                    background: 'var(--green-soft)',
+                    color: 'var(--green)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon name="messageSquare" size={16} />
+                </span>
+                <div>
+                  <h3 className="modal-title" id="digest-modal-title">Resumo para WhatsApp</h3>
+                  <p className="text-xs text-muted">
+                    {digestData?.firmName || firm?.name || 'Escritório'} · Prazos críticos consolidados
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon btn-sm"
+                onClick={() => setDigestOpen(false)}
+                aria-label="Fechar modal"
+              >
+                <Icon name="x" size={16} />
+              </button>
+            </div>
+
+            <div className="modal-body">
+              {digestLoading ? (
+                <div className="loading-state" style={{ padding: '36px 16px' }}>
+                  <span className="spinner" />
+                  <span>Gerando resumo diário de prazos...</span>
+                </div>
+              ) : digestError ? (
+                <div
+                  className="card"
+                  style={{
+                    background: 'var(--red-soft)',
+                    borderColor: 'var(--red-border)',
+                    padding: '16px',
+                  }}
+                >
+                  <p className="text-sm text-red" style={{ fontWeight: 600, marginBottom: 10 }}>
+                    {digestError}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handleOpenDigest}
+                  >
+                    Tentar novamente
+                  </button>
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                  <div className="digest-summary-grid">
+                    <div className="digest-stat digest-stat-red">
+                      <strong>{overdueCount}</strong>
+                      <span>Atrasados</span>
+                    </div>
+                    <div className="digest-stat digest-stat-amber">
+                      <strong>{dueTodayCount}</strong>
+                      <span>Vencem hoje</span>
+                    </div>
+                    <div className="digest-stat digest-stat-indigo">
+                      <strong>{dueSoonCount}</strong>
+                      <span>Próximas 48h</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="text-xs text-muted" style={{ fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                        Prévia da mensagem
+                      </span>
+                      <span className="text-xs text-muted">Pronta para enviar à equipe</span>
+                    </div>
+                    <pre className="digest-preview">
+                      {whatsappText || 'Nenhum prazo crítico encontrado para o resumo de hoje.'}
+                    </pre>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setDigestOpen(false)}
+              >
+                Fechar
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleCopyDigest}
+                disabled={digestLoading || !whatsappText}
+              >
+                <Icon name={digestCopied ? 'check' : 'copy'} size={14} />
+                <span>{digestCopied ? 'Texto copiado' : 'Copiar Texto'}</span>
+              </button>
+              {waUrl ? (
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary btn-sm"
+                >
+                  <Icon name="messageSquare" size={14} />
+                  <span>Abrir no WhatsApp</span>
+                </a>
+              ) : (
+                <button type="button" className="btn btn-primary btn-sm" disabled>
+                  <Icon name="messageSquare" size={14} />
+                  <span>Abrir no WhatsApp</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

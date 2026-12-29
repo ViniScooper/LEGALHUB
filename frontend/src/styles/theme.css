@@ -2800,3 +2800,458 @@ img, svg {
     break-inside: avoid;
   }
 }
+
+
+/* ==========================================================================
+   Legal AI — File Attachment Preview
+   ========================================================================== */
+.ai-file-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ai-file-preview-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.ai-file-preview-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Dashboard — WhatsApp Daily Digest Modal
+   ========================================================================== */
+.digest-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.digest-stat {
+  padding: 12px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+}
+
+.digest-stat strong {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.digest-stat span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.digest-stat-red {
+  background: var(--red-soft);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+.digest-stat-red strong {
+  color: var(--red);
+}
+
+.digest-stat-amber {
+  background: var(--gold-soft);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+.digest-stat-amber strong {
+  color: var(--gold);
+}
+
+.digest-stat-indigo {
+  background: var(--primary-soft);
+  border-color: var(--primary-border);
+}
+.digest-stat-indigo strong {
+  color: var(--primary);
+}
+
+.digest-preview {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  color: var(--text-soft);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* ==========================================================================
+   Landing Page — Showcase ("Veja o LEGALHUB por dentro")
+   ========================================================================== */
+.lh-showcase-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  margin: 0 auto 28px;
+  width: fit-content;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.lh-showcase-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.lh-showcase-tab:hover {
+  color: var(--text);
+}
+
+.lh-showcase-tab.active {
+  background: var(--surface);
+  color: var(--primary);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.lh-showcase-frame {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.lh-showcase-viewport {
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.lh-showcase-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+.lh-showcase-caption {
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.lh-showcase-caption-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lh-showcase-caption-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lh-showcase-caption-head strong {
+  display: block;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.lh-showcase-caption-label {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.lh-showcase-caption p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-soft);
+  max-width: 560px;
+  line-height: 1.55;
+}
+
+/* ==========================================================================
+   Landing Page — ROI Calculator
+   ========================================================================== */
+.lh-roi-card {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 28px;
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 32px;
+  box-shadow: var(--shadow);
+}
+
+.lh-roi-inputs {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+  min-width: 0;
+}
+
+.lh-roi-control {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lh-roi-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lh-roi-control-head label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lh-roi-control-head label svg {
+  color: var(--primary);
+}
+
+.lh-roi-pill {
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.lh-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 99px;
+  background: linear-gradient(
+    to right,
+    var(--primary) 0%,
+    var(--primary) var(--range-pct, 50%),
+    var(--surface-2) var(--range-pct, 50%),
+    var(--surface-2) 100%
+  );
+  border: 1px solid var(--border);
+  outline: none;
+  cursor: pointer;
+}
+
+.lh-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid var(--surface);
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.lh-range::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
+}
+
+.lh-range::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid var(--surface);
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.lh-range:focus-visible {
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.lh-roi-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.lh-roi-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--muted);
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+}
+
+.lh-roi-note svg {
+  margin-top: 2px;
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.lh-roi-results {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  padding: 26px 24px;
+  border-radius: 16px;
+  background: linear-gradient(160deg, var(--primary-soft) 0%, var(--bg-elevated) 100%);
+  border: 1px solid var(--primary-border);
+  min-width: 0;
+}
+
+.lh-roi-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lh-roi-metric-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.lh-roi-metric-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.2vw, 2.55rem);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.lh-roi-metric-value.lh-roi-accent {
+  color: var(--primary);
+}
+
+.lh-roi-metric-sub {
+  font-size: 0.82rem;
+  color: var(--text-soft);
+}
+
+.lh-roi-divider {
+  height: 1px;
+  background: var(--border-strong);
+  opacity: 0.5;
+}
+
+@media (max-width: 960px) {
+  .lh-roi-card {
+    grid-template-columns: 1fr;
+    padding: 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .lh-showcase-controls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .lh-showcase-tab {
+    width: 100%;
+  }
+  .lh-showcase-caption {
+    padding: 16px;
+  }
+  .lh-roi-card {
+    padding: 18px 16px;
+    gap: 20px;
+  }
+  .lh-roi-results {
+    padding: 20px 16px;
+  }
+  .digest-summary-grid {
+    gap: 8px;
+  }
+  .digest-stat {
+    padding: 10px 6px;
+  }
+  .digest-stat strong {
+    font-size: 1.3rem;
+  }
+}

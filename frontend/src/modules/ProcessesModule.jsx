@@ -71,6 +71,48 @@ function normalizeText(value) {
     .replace(/[\u0300-\u036f]/g, '');
 }
 
+async function copyTextToClipboard(text) {
+  if (navigator?.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // fallback abaixo
+    }
+  }
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.setAttribute('readonly', '');
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(textarea);
+  return ok;
+}
+
+function buildTrackUrl(token) {
+  return `${window.location.origin}/acompanhar/${token}`;
+}
+
+function normalizeWhatsAppPhone(rawPhone) {
+  const digits = String(rawPhone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if ((digits.length === 10 || digits.length === 11) && !digits.startsWith('55')) {
+    return `55${digits}`;
+  }
+  if (digits.length >= 12 && digits.length <= 13 && digits.startsWith('55')) {
+    return digits;
+  }
+  return '';
+}
+
 export default function ProcessesModule() {
   const { toast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -91,6 +133,10 @@ export default function ProcessesModule() {
   const [form, setForm] = useState(EMPTY_CASE_FORM);
   const [saving, setSaving] = useState(false);
 
+  const [lookingUpCnj, setLookingUpCnj] = useState(false);
+  const [importedTimeline, setImportedTimeline] = useState([]);
+  const [importedCnjMeta, setImportedCnjMeta] = useState(null);
+
   const [selectedCase, setSelectedCase] = useState(null);
   const [timelineForm, setTimelineForm] = useState(() => ({
     ...EMPTY_TIMELINE_FORM,
@@ -98,6 +144,7 @@ export default function ProcessesModule() {
   }));
   const [addingTimeline, setAddingTimeline] = useState(false);
   const [movingId, setMovingId] = useState(null);
+  const [sharingToken, setSharingToken] = useState(false);
 
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -131,6 +178,8 @@ export default function ProcessesModule() {
     if (searchParams.get('novo') === '1') {
       setEditingCase(null);
       setForm(EMPTY_CASE_FORM);
+      setImportedTimeline([]);
+      setImportedCnjMeta(null);
       setModalOpen(true);
       const next = new URLSearchParams(searchParams);
       next.delete('novo');
@@ -168,6 +217,8 @@ export default function ProcessesModule() {
   const openCreateModal = () => {
     setEditingCase(null);
     setForm(EMPTY_CASE_FORM);
+    setImportedTimeline([]);
+    setImportedCnjMeta(null);
     setModalOpen(true);
   };
 
@@ -185,7 +236,74 @@ export default function ProcessesModule() {
       caseValue: item.caseValue !== undefined && item.caseValue !== null ? String(item.caseValue) : '',
       notes: item.notes || '',
     });
+    setImportedTimeline([]);
+    setImportedCnjMeta(null);
     setModalOpen(true);
+  };
+
+  const handleLookupCnj = async () => {
+    const rawCnj = form.cnjNumber.trim();
+    if (!rawCnj) {
+      toast.error('Informe o número CNJ antes de buscar.');
+      return;
+    }
+
+    setLookingUpCnj(true);
+    try {
+      const data = await api.lookupCnj(rawCnj);
+      if (!data?.found) {
+        setImportedTimeline([]);
+        setImportedCnjMeta(null);
+        toast.info(data?.message || 'Processo não localizado na base pública do DataJud.');
+        return;
+      }
+
+      const movements = Array.isArray(data.movements) ? data.movements : [];
+      const tribunalLabel = String(data.tribunalAlias || '').trim().toUpperCase();
+      const matchedArea = AREAS.find(
+        (areaOption) => normalizeText(areaOption) === normalizeText(data.areaGuess)
+      );
+
+      let nextTitle = form.title;
+      if (data.titleSuggested) {
+        if (!form.title.trim()) {
+          nextTitle = data.titleSuggested;
+        } else if (form.title.trim() !== data.titleSuggested.trim()) {
+          const replace = window.confirm(
+            `Deseja substituir o título atual pela sugestão do CNJ?\n\nSugestão: "${data.titleSuggested}"`
+          );
+          if (replace) nextTitle = data.titleSuggested;
+        }
+      }
+
+      setForm((prev) => ({
+        ...prev,
+        cnjNumber: data.cnjFormatted || prev.cnjNumber,
+        title: nextTitle,
+        court: data.court || prev.court,
+        area: matchedArea || prev.area,
+      }));
+
+      setImportedTimeline(movements);
+      setImportedCnjMeta({
+        count: movements.length,
+        tribunal: tribunalLabel || data.court || 'DataJud',
+      });
+
+      if (movements.length > 0) {
+        toast.success(
+          `Dados importados do DataJud${tribunalLabel ? ` (${tribunalLabel})` : ''}: ${movements.length} movimentaç${movements.length === 1 ? 'ão encontrada' : 'ões encontradas'}.`
+        );
+      } else {
+        toast.success(
+          `Dados básicos importados do DataJud${tribunalLabel ? ` (${tribunalLabel})` : ''}.`
+        );
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Erro ao consultar o processo no DataJud.');
+    } finally {
+      setLookingUpCnj(false);
+    }
   };
 
   const handleSaveCase = async (e) => {
@@ -217,10 +335,14 @@ export default function ProcessesModule() {
         if (selectedCase?.id === editingCase.id) setSelectedCase(updated);
         toast.success('Processo atualizado com sucesso!');
       } else {
-        const created = await api.createCase(payload);
+        const createPayload =
+          importedTimeline.length > 0 ? { ...payload, timeline: importedTimeline } : payload;
+        const created = await api.createCase(createPayload);
         setCases((prev) => [created, ...prev]);
         toast.success('Processo cadastrado com sucesso!');
       }
+      setImportedTimeline([]);
+      setImportedCnjMeta(null);
       setModalOpen(false);
     } catch (err) {
       toast.error(err?.message || 'Erro ao salvar processo.');
@@ -295,10 +417,72 @@ export default function ProcessesModule() {
     }
   };
 
+  const ensureShareToken = async (caseItem) => {
+    if (!caseItem?.id) return null;
+    if (caseItem.publicToken) return caseItem.publicToken;
+
+    setSharingToken(true);
+    try {
+      const res = await api.generateCaseShareToken(caseItem.id);
+      const token = res?.token;
+      if (!token) throw new Error('Token de compartilhamento não retornado pelo servidor.');
+
+      setCases((prev) =>
+        prev.map((c) => (c.id === caseItem.id ? { ...c, publicToken: token } : c))
+      );
+      setSelectedCase((prev) =>
+        prev && prev.id === caseItem.id ? { ...prev, publicToken: token } : prev
+      );
+      return token;
+    } catch (err) {
+      toast.error(err?.message || 'Erro ao gerar link do Portal do Cliente.');
+      return null;
+    } finally {
+      setSharingToken(false);
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    if (!selectedCase) return;
+    const token = await ensureShareToken(selectedCase);
+    if (!token) return;
+    const url = buildTrackUrl(token);
+    const copied = await copyTextToClipboard(url);
+    if (copied) {
+      toast.success('Link do Portal do Cliente copiado!');
+    } else {
+      toast.info(`Copie o link manualmente: ${url}`);
+    }
+  };
+
+  const handleOpenSharePortal = async () => {
+    if (!selectedCase) return;
+    const token = await ensureShareToken(selectedCase);
+    if (!token) return;
+    window.open(buildTrackUrl(token), '_blank', 'noopener,noreferrer');
+  };
+
+  const handleSendShareWhatsApp = async () => {
+    if (!selectedCase) return;
+    const token = await ensureShareToken(selectedCase);
+    if (!token) return;
+
+    const url = buildTrackUrl(token);
+    const clientObj = clients.find((cl) => cl.id === selectedCase.clientId);
+    const phone = normalizeWhatsAppPhone(clientObj?.phone || clientObj?.whatsapp);
+    const greeting = selectedCase.clientName ? `Olá, ${selectedCase.clientName}!` : 'Olá!';
+    const cnjPart = selectedCase.cnjNumber ? ` (CNJ: ${selectedCase.cnjNumber})` : '';
+    const message = `${greeting} Você pode acompanhar o andamento do seu processo "${selectedCase.title}"${cnjPart} sem precisar de login pelo nosso Portal do Cliente:\n\n${url}`;
+    const waBase = phone ? `https://wa.me/${phone}` : 'https://wa.me/';
+    window.open(`${waBase}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+  };
+
   const sortedTimeline = useMemo(() => {
     const raw = Array.isArray(selectedCase?.timeline) ? selectedCase.timeline : [];
     return [...raw].reverse();
   }, [selectedCase?.timeline]);
+
+  const currentShareUrl = selectedCase?.publicToken ? buildTrackUrl(selectedCase.publicToken) : '';
 
   return (
     <div>
@@ -635,6 +819,97 @@ export default function ProcessesModule() {
                 </div>
               </div>
 
+              {/* Card: Portal do Cliente (Sem Login) */}
+              <div
+                className="mb-4"
+                style={{
+                  padding: 14,
+                  borderRadius: 12,
+                  background: 'var(--primary-soft)',
+                  border: '1px solid var(--primary-border)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                }}
+              >
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <Icon name="shield" size={16} className="text-primary" />
+                    <strong style={{ fontSize: '0.88rem', color: 'var(--text)' }}>
+                      Portal do Cliente (Sem Login)
+                    </strong>
+                  </div>
+                  {selectedCase.publicToken && (
+                    <span className="badge badge-green" style={{ fontSize: '0.68rem', padding: '1px 7px' }}>
+                      Link ativo
+                    </span>
+                  )}
+                </div>
+
+                <p className="text-xs text-soft" style={{ margin: 0 }}>
+                  Compartilhe um link seguro para que o cliente acompanhe fases, documentos pendentes e andamentos em tempo real.
+                </p>
+
+                {currentShareUrl && (
+                  <div
+                    className="font-mono text-xs truncate"
+                    style={{
+                      padding: '7px 10px',
+                      borderRadius: 8,
+                      background: 'var(--surface)',
+                      border: '1px solid var(--border)',
+                      color: 'var(--text-soft)',
+                    }}
+                    title={currentShareUrl}
+                  >
+                    {currentShareUrl}
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={sharingToken}
+                    onClick={handleCopyShareLink}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    <Icon name={selectedCase.publicToken ? 'copy' : 'link'} size={14} />
+                    {sharingToken
+                      ? 'Gerando...'
+                      : selectedCase.publicToken
+                      ? 'Copiar Link'
+                      : 'Gerar / Copiar Link'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={sharingToken}
+                    onClick={handleOpenSharePortal}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    <Icon name="externalLink" size={14} />
+                    Abrir Portal
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={sharingToken}
+                    onClick={handleSendShareWhatsApp}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      borderColor: 'color-mix(in srgb, var(--green) 42%, var(--border))',
+                      color: 'var(--green)',
+                    }}
+                  >
+                    <Icon name="messageSquare" size={14} />
+                    Enviar no WhatsApp
+                  </button>
+                </div>
+              </div>
+
               <div className="grid-2 mb-4" style={{ gap: 12, fontSize: '0.85rem' }}>
                 <div>
                   <div className="text-xs text-muted">Cliente</div>
@@ -834,6 +1109,52 @@ export default function ProcessesModule() {
               <div className="modal-body">
                 <div className="form-grid">
                   <div className="field">
+                    <label className="label" htmlFor="case-cnj">Número CNJ</label>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <input
+                        id="case-cnj"
+                        className="input font-mono"
+                        style={{ flex: '1 1 220px', minWidth: 0 }}
+                        placeholder="0000000-00.0000.0.00.0000"
+                        value={form.cnjNumber}
+                        onChange={(e) => setForm((f) => ({ ...f, cnjNumber: e.target.value }))}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={lookingUpCnj}
+                        onClick={handleLookupCnj}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: 6, whiteSpace: 'nowrap', minHeight: 38 }}
+                      >
+                        <Icon name="search" size={14} />
+                        {lookingUpCnj ? 'Buscando...' : 'Buscar no CNJ'}
+                      </button>
+                    </div>
+                    {importedCnjMeta && (
+                      <div
+                        className="flex items-center gap-2 text-xs"
+                        style={{
+                          marginTop: 6,
+                          padding: '6px 10px',
+                          borderRadius: 8,
+                          background: 'var(--green-soft)',
+                          color: 'var(--green)',
+                          border: '1px solid color-mix(in srgb, var(--green) 30%, transparent)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        <Icon name="checkCircle" size={14} />
+                        <span>
+                          {importedCnjMeta.count > 0
+                            ? `${importedCnjMeta.count} ${importedCnjMeta.count === 1 ? 'movimentação real importada' : 'movimentações reais importadas'} do DataJud (${importedCnjMeta.tribunal})`
+                            : `Dados básicos consultados no DataJud (${importedCnjMeta.tribunal})`}
+                          {editingCase && importedCnjMeta.count > 0 ? ' — aplicadas apenas em novos cadastros' : ''}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="field">
                     <label className="label" htmlFor="case-title">Título do Processo *</label>
                     <input
                       id="case-title"
@@ -847,16 +1168,6 @@ export default function ProcessesModule() {
 
                   <div className="form-row">
                     <div className="field">
-                      <label className="label" htmlFor="case-cnj">Número CNJ</label>
-                      <input
-                        id="case-cnj"
-                        className="input font-mono"
-                        placeholder="0000000-00.0000.0.00.0000"
-                        value={form.cnjNumber}
-                        onChange={(e) => setForm((f) => ({ ...f, cnjNumber: e.target.value }))}
-                      />
-                    </div>
-                    <div className="field">
                       <label className="label" htmlFor="case-court">Tribunal / Vara</label>
                       <input
                         id="case-court"
@@ -865,6 +1176,19 @@ export default function ProcessesModule() {
                         value={form.court}
                         onChange={(e) => setForm((f) => ({ ...f, court: e.target.value }))}
                       />
+                    </div>
+                    <div className="field">
+                      <label className="label" htmlFor="case-area">Área Jurídica</label>
+                      <select
+                        id="case-area"
+                        className="select"
+                        value={form.area}
+                        onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))}
+                      >
+                        {AREAS.map((area) => (
+                          <option key={area} value={area}>{area}</option>
+                        ))}
+                      </select>
                     </div>
                   </div>
 
@@ -903,19 +1227,6 @@ export default function ProcessesModule() {
 
                   <div className="form-row">
                     <div className="field">
-                      <label className="label" htmlFor="case-area">Área Jurídica</label>
-                      <select
-                        id="case-area"
-                        className="select"
-                        value={form.area}
-                        onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))}
-                      >
-                        {AREAS.map((area) => (
-                          <option key={area} value={area}>{area}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="field">
                       <label className="label" htmlFor="case-stage">Fase Processual</label>
                       <select
                         id="case-stage"
@@ -928,9 +1239,6 @@ export default function ProcessesModule() {
                         ))}
                       </select>
                     </div>
-                  </div>
-
-                  <div className="form-row">
                     <div className="field">
                       <label className="label" htmlFor="case-priority">Prioridade</label>
                       <select
@@ -944,19 +1252,20 @@ export default function ProcessesModule() {
                         ))}
                       </select>
                     </div>
-                    <div className="field">
-                      <label className="label" htmlFor="case-value">Valor da Causa (R$)</label>
-                      <input
-                        id="case-value"
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        className="input"
-                        placeholder="0.00"
-                        value={form.caseValue}
-                        onChange={(e) => setForm((f) => ({ ...f, caseValue: e.target.value }))}
-                      />
-                    </div>
+                  </div>
+
+                  <div className="field">
+                    <label className="label" htmlFor="case-value">Valor da Causa (R$)</label>
+                    <input
+                      id="case-value"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      className="input"
+                      placeholder="0.00"
+                      value={form.caseValue}
+                      onChange={(e) => setForm((f) => ({ ...f, caseValue: e.target.value }))}
+                    />
                   </div>
 
                   <div className="field">

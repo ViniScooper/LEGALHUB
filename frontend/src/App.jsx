@@ -5,6 +5,7 @@ import { AppShell } from './components/AppShell';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { PublicCollectPage } from './pages/PublicCollectPage';
+import { PublicCaseTrackPage } from './pages/PublicCaseTrackPage';
 
 // Lazy-loaded modules (Wave 2)
 const DashboardModule = lazy(() => import('./modules/DashboardModule.jsx'));
@@ -55,6 +56,7 @@ export function App() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/coleta/:token" element={<PublicCollectPage />} />
+        <Route path="/acompanhar/:token" element={<PublicCaseTrackPage />} />
 
         <Route
           path="/app"
