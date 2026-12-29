@@ -2556,6 +2556,10 @@ img, svg {
   background: var(--primary-soft);
 }
 
+.auth-mobile-header {
+  display: none;
+}
+
 /* ==========================================================================
    Responsive
    ========================================================================== */
@@ -2586,13 +2590,20 @@ img, svg {
   .lh-contact-grid,
   .auth-shell {
     grid-template-columns: 1fr;
+    max-width: 480px;
   }
   .auth-brand-panel {
-    border-right: 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    padding: 28px 24px;
+    display: none;
   }
-  .auth-form-panel { padding: 28px 24px; }
+  .auth-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .auth-form-panel { padding: 24px 20px; }
 }
 
 @media (max-width: 860px) {

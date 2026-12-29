@@ -146,6 +146,37 @@ export function LoginPage() {
 
         {/* Right form panel */}
         <div className="auth-form-panel">
+          <div className="auth-mobile-header">
+            <Link to="/" className="lh-brand" style={{ gap: 10 }}>
+              <div className="lh-logo-mark" style={{ width: 34, height: 34 }} aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path d="M12 3V19M5 7H19M7 19H17" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
+                  <path d="M5 7L3 13C3 14.5 4.2 15.5 5.5 15.5C6.8 15.5 8 14.5 8 13L5 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
+                  <path d="M19 7L16 13C16 14.5 17.2 15.5 18.5 15.5C19.8 15.5 21 14.5 21 13L19 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
+                </svg>
+              </div>
+              <div className="lh-brand-text">
+                <div className="lh-brand-row">
+                  <strong style={{ fontSize: '1.02rem' }}>LEGALHUB</strong>
+                </div>
+              </div>
+            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="btn btn-ghost btn-icon btn-sm"
+                onClick={toggleTheme}
+                aria-label={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
+                title={isDark ? 'Ativar tema claro' : 'Ativar tema escuro'}
+              >
+                <Icon name={isDark ? 'sun' : 'moon'} size={16} />
+              </button>
+              <Link to="/" className="lh-btn lh-btn-ghost lh-btn-sm">
+                Voltar
+              </Link>
+            </div>
+          </div>
+
           <div className="auth-tabs" role="tablist">
             <button
               type="button"
