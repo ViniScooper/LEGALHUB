@@ -205,7 +205,7 @@ export default function JurisprudenceModule() {
       </div>
 
       {/* Quick Summary Pills */}
-      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Precedentes no Filtro</span>

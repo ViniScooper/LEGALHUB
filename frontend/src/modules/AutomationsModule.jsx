@@ -203,7 +203,7 @@ export default function AutomationsModule() {
       </div>
 
       {/* KPIs */}
-      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))' }}>
         <div className="kpi-card">
           <div className="kpi-label">
             <span>Total de Fluxos</span>
@@ -312,11 +312,8 @@ export default function AutomationsModule() {
 
                 {/* Trigger -> Action Flow Visual */}
                 <div
+                  className="auto-flow-grid"
                   style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
-                    alignItems: 'center',
-                    gap: 10,
                     padding: '12px 14px',
                     borderRadius: 'var(--radius)',
                     background: 'var(--bg-elevated)',
