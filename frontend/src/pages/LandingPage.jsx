@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../context/ThemeContext';
 import { Icon } from '../components/Icons';
+import { BrandLogo } from '../components/BrandLogo';
 
 const WHATSAPP_NUMBER = '5581995126839';
 
@@ -228,19 +229,10 @@ export function LandingPage() {
       <header className="lh-navbar">
         <div className="lh-container lh-nav-inner">
           <a href="#inicio" className="lh-brand">
-            <div className="lh-logo-mark" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                <path d="M12 3V19M5 7H19M7 19H17" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
-                <path d="M5 7L3 13C3 14.5 4.2 15.5 5.5 15.5C6.8 15.5 8 14.5 8 13L5 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
-                <path d="M19 7L16 13C16 14.5 17.2 15.5 18.5 15.5C19.8 15.5 21 14.5 21 13L19 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
-              </svg>
-            </div>
+            <BrandLogo size={38} />
             <div className="lh-brand-text">
               <div className="lh-brand-row">
                 <strong>LEGALHUB</strong>
-                <span className="lh-online-pill">
-                  <span className="lh-pulse" /> ONLINE
-                </span>
               </div>
               <span className="lh-tagline">Everything for Legal Operations</span>
             </div>
@@ -300,8 +292,9 @@ export function LandingPage() {
           {/* GRADE INTERATIVA DOS 12 MÓDULOS */}
           <div className="lh-hub-shell" id="ecossistema">
             <div className="lh-hub-bar">
-              <div className="lh-hub-dots"><span /><span /><span /></div>
-              <span className="lh-hub-title">Workspace • LEGALHUB OS (clique em qualquer módulo para explorar)</span>
+              <span className="lh-hub-title" style={{ fontWeight: 600, color: 'var(--text)' }}>
+                Plataforma Integrada · 12 Módulos
+              </span>
               <span className="lh-online-pill"><span className="lh-pulse" /> ONLINE</span>
             </div>
 
@@ -313,11 +306,17 @@ export function LandingPage() {
                     key={mod.id}
                     type="button"
                     className={`lh-module-tile ${isSelected ? 'active' : ''}`}
-                    style={{ '--mod-color': mod.color }}
+                    style={{ '--mod-color': 'var(--primary)' }}
                     onClick={() => setSelectedId(mod.id)}
                   >
-                    <span className="lh-tile-icon" style={{ color: mod.color }}>
-                      <Icon name={mod.icon} size={22} strokeWidth={1.85} />
+                    <span
+                      className="lh-tile-icon"
+                      style={{
+                        color: isSelected ? 'var(--primary)' : 'var(--text-soft)',
+                        background: isSelected ? 'var(--primary-soft)' : 'var(--surface-2)',
+                      }}
+                    >
+                      <Icon name={mod.icon} size={20} strokeWidth={1.8} />
                     </span>
                     <strong>{mod.name}</strong>
                     <span>{mod.sub}</span>
@@ -327,11 +326,11 @@ export function LandingPage() {
             </div>
 
             {/* PAINEL DE DETALHE DO MÓDULO SELECIONADO */}
-            <div className="lh-module-inspector" style={{ '--mod-color': activeModule.color }}>
+            <div className="lh-module-inspector" style={{ '--mod-color': 'var(--primary)' }}>
               <div className="lh-inspector-main">
                 <div className="lh-inspector-head">
-                  <span className="lh-inspector-icon" style={{ color: activeModule.color }}>
-                    <Icon name={activeModule.icon} size={22} strokeWidth={1.85} />
+                  <span className="lh-inspector-icon" style={{ color: 'var(--primary)' }}>
+                    <Icon name={activeModule.icon} size={22} strokeWidth={1.8} />
                   </span>
                   <div>
                     <span className="lh-inspector-sub">{activeModule.sub}</span>

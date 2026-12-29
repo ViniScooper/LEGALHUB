@@ -5,6 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import { ROLE_LABELS } from '../services/api';
 import { CommandPalette } from './CommandPalette';
 import { Icon } from './Icons';
+import { BrandLogo } from './BrandLogo';
 import { api } from '../services/api';
 
 const NAV_GROUPS = [
@@ -64,8 +65,10 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [newMenuOpen, setNewMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [pendingApprovals, setPendingApprovals] = useState(0);
   const newMenuRef = useRef(null);
+  const userMenuRef = useRef(null);
 
   useEffect(() => {
     if (!user?.isPlatformAdmin) {
@@ -90,10 +93,11 @@ export function AppShell() {
     };
   }, [user?.isPlatformAdmin]);
 
-  // Close mobile sidebar & quick create dropdown on navigation
+  // Close mobile sidebar & dropdowns on navigation
   useEffect(() => {
     setMobileOpen(false);
     setNewMenuOpen(false);
+    setUserMenuOpen(false);
   }, [location.pathname, location.search]);
 
   // Global Ctrl+K / Cmd+K shortcut
@@ -108,17 +112,20 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Outside click for + Novo dropdown
+  // Outside click for dropdowns
   useEffect(() => {
-    if (!newMenuOpen) return;
+    if (!newMenuOpen && !userMenuOpen) return;
     const onClickOutside = (e) => {
-      if (newMenuRef.current && !newMenuRef.current.contains(e.target)) {
+      if (newMenuOpen && newMenuRef.current && !newMenuRef.current.contains(e.target)) {
         setNewMenuOpen(false);
+      }
+      if (userMenuOpen && userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', onClickOutside);
     return () => document.removeEventListener('mousedown', onClickOutside);
-  }, [newMenuOpen]);
+  }, [newMenuOpen, userMenuOpen]);
 
   const handleToggleSidebar = () => {
     if (window.innerWidth <= 860) {
@@ -150,21 +157,10 @@ export function AppShell() {
       {/* Sidebar */}
       <aside className={`sidebar ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
         <div className="sidebar-brand">
-          <div className="sidebar-logo-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M12 3V19M5 7H19M7 19H17" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
-              <path d="M5 7L3 13C3 14.5 4.2 15.5 5.5 15.5C6.8 15.5 8 14.5 8 13L5 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
-              <path d="M19 7L16 13C16 14.5 17.2 15.5 18.5 15.5C19.8 15.5 21 14.5 21 13L19 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
-            </svg>
-          </div>
+          <BrandLogo size={34} />
           <div className="sidebar-brand-info">
-            <div className="sidebar-brand-row">
-              <span className="sidebar-brand-name">LEGALHUB</span>
-              <span className="lh-online-pill">
-                <span className="lh-pulse" /> ONLINE
-              </span>
-            </div>
-            <span className="sidebar-brand-sub">Legal Operations OS</span>
+            <span className="sidebar-brand-name">LEGALHUB</span>
+            <span className="sidebar-brand-sub">Legal Operations</span>
           </div>
         </div>
 
@@ -294,49 +290,71 @@ export function AppShell() {
               )}
             </div>
 
-            <span className="lh-online-pill topbar-online">
-              <span className="lh-pulse" /> ONLINE
-            </span>
+            {/* User Account Menu (Theme + Logout grouped) */}
+            <div className="dropdown" ref={userMenuRef}>
+              <button
+                type="button"
+                className="user-chip"
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+                aria-expanded={userMenuOpen}
+                aria-haspopup="menu"
+                style={{ cursor: 'pointer', background: 'var(--surface)', textAlign: 'left' }}
+              >
+                <div className="user-avatar" aria-hidden="true">
+                  {getInitials(displayName)}
+                </div>
+                <div className="user-meta">
+                  <strong title={displayName}>{displayName}</strong>
+                  <span style={{ fontSize: '0.68rem', color: 'var(--muted)' }}>{roleLabel}</span>
+                </div>
+                <Icon
+                  name="chevronRight"
+                  size={14}
+                  style={{
+                    color: 'var(--muted)',
+                    transform: userMenuOpen ? 'rotate(90deg)' : 'rotate(90deg)',
+                    opacity: 0.7,
+                  }}
+                />
+              </button>
 
-            <button
-              type="button"
-              className="btn btn-ghost btn-icon btn-sm"
-              onClick={toggleTheme}
-              aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
-              title={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
-            >
-              {isDark ? (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                </svg>
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-                </svg>
+              {userMenuOpen && (
+                <div className="dropdown-menu" role="menu" style={{ minWidth: 230 }}>
+                  <div style={{ padding: '10px 12px', borderBottom: '1px solid var(--border)', marginBottom: 4 }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.86rem', color: 'var(--text)' }}>{displayName}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--muted)', marginTop: 2 }}>{user?.email}</div>
+                    <div className="flex items-center gap-2" style={{ marginTop: 6 }}>
+                      <span className={`badge ${roleBadgeClass}`} style={{ padding: '1px 7px', fontSize: '0.66rem' }}>
+                        {roleLabel}
+                      </span>
+                      <span className="text-xs text-muted truncate">{firmName}</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="dropdown-item"
+                    onClick={() => {
+                      toggleTheme();
+                      setUserMenuOpen(false);
+                    }}
+                  >
+                    <Icon name={isDark ? 'sun' : 'moon'} size={15} />
+                    <span>{isDark ? 'Usar tema claro' : 'Usar tema escuro'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="dropdown-item"
+                    onClick={handleLogout}
+                    style={{ color: 'var(--red)' }}
+                  >
+                    <Icon name="logOut" size={15} />
+                    <span>Sair da conta</span>
+                  </button>
+                </div>
               )}
-            </button>
-
-            <div className="user-chip">
-              <div className="user-avatar" aria-hidden="true">
-                {getInitials(displayName)}
-              </div>
-              <div className="user-meta">
-                <strong title={displayName}>{displayName}</strong>
-                <span className={`badge ${roleBadgeClass}`} style={{ padding: '1px 6px', fontSize: '0.62rem', width: 'fit-content', marginTop: 2 }}>
-                  {roleLabel}
-                </span>
-              </div>
             </div>
-
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={handleLogout}
-              title="Sair da plataforma"
-            >
-              Sair
-            </button>
           </div>
         </header>
 

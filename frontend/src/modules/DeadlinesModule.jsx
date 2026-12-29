@@ -440,28 +440,17 @@ export default function DeadlinesModule() {
         </div>
 
         <div className="toolbar-right">
-          <div
-            style={{
-              display: 'inline-flex',
-              padding: 3,
-              borderRadius: 10,
-              border: '1px solid var(--border)',
-              background: 'var(--surface-2)',
-              gap: 3,
-            }}
-          >
+          <div className="segmented" role="group" aria-label="Modo de visualização">
             <button
               type="button"
-              className={`btn btn-sm ${viewMode === 'list' ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ border: 'none' }}
+              className={`segmented-btn ${viewMode === 'list' ? 'active' : ''}`}
               onClick={() => setViewMode('list')}
             >
               Lista
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${viewMode === 'calendar' ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ border: 'none' }}
+              className={`segmented-btn ${viewMode === 'calendar' ? 'active' : ''}`}
               onClick={() => setViewMode('calendar')}
             >
               Calendário

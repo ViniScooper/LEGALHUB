@@ -5,15 +5,15 @@ import { useToast } from '../context/ToastContext';
 import { Icon } from '../components/Icons';
 
 const AREA_COLORS = [
+  'linear-gradient(90deg, #4338ca, #4f46e5)',
   'linear-gradient(90deg, #4f46e5, #6366f1)',
-  'linear-gradient(90deg, #059669, #10b981)',
-  'linear-gradient(90deg, #d97706, #f59e0b)',
-  'linear-gradient(90deg, #2563eb, #3b82f6)',
-  'linear-gradient(90deg, #7c3aed, #a855f7)',
-  'linear-gradient(90deg, #0d9488, #14b8a6)',
+  'linear-gradient(90deg, #475569, #64748b)',
+  'linear-gradient(90deg, #64748b, #94a3b8)',
+  'linear-gradient(90deg, #3730a3, #4338ca)',
+  'linear-gradient(90deg, #334155, #475569)',
 ];
 
-const FUNNEL_COLORS = ['#6366f1', '#3b82f6', '#f59e0b', '#10b981'];
+const FUNNEL_COLORS = ['#64748b', '#4f46e5', '#4338ca', '#059669'];
 
 const CASE_STAGE_FALLBACK = {
   distribuicao: 'Distribuição',

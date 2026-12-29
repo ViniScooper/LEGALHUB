@@ -6,12 +6,12 @@ import { useToast } from '../context/ToastContext';
 import { Icon } from '../components/Icons';
 
 const CASE_STAGE_ORDER = [
-  { key: 'distribuicao', label: 'Distribuição', color: '#3b82f6' },
-  { key: 'citacao', label: 'Citação', color: '#a855f7' },
+  { key: 'distribuicao', label: 'Distribuição', color: '#4338ca' },
+  { key: 'citacao', label: 'Citação', color: '#4f46e5' },
   { key: 'instrucao', label: 'Instrução', color: '#6366f1' },
-  { key: 'sentenca', label: 'Sentença', color: '#f59e0b' },
-  { key: 'recurso', label: 'Recurso', color: '#ef4444' },
-  { key: 'arquivado', label: 'Arquivado', color: '#10b981' },
+  { key: 'sentenca', label: 'Sentença', color: '#64748b' },
+  { key: 'recurso', label: 'Recurso', color: '#475569' },
+  { key: 'arquivado', label: 'Arquivado', color: '#94a3b8' },
 ];
 
 const STAGE_BADGE_MAP = {
@@ -35,6 +35,15 @@ function getGreeting() {
   if (hour < 12) return 'Bom dia';
   if (hour < 18) return 'Boa tarde';
   return 'Boa noite';
+}
+
+function getDisplayName(fullName) {
+  const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return 'Doutor(a)';
+  if (/^(dr\.?|dra\.?|prof\.?)$/i.test(parts[0]) && parts[1]) {
+    return `${parts[0]} ${parts[1]}`;
+  }
+  return parts[0];
 }
 
 function getFormattedToday() {
@@ -175,7 +184,7 @@ export default function DashboardModule() {
     return { items, total, max };
   }, [data?.casesByStage]);
 
-  const firstName = (user?.name || 'Doutor(a)').split(' ')[0];
+  const firstName = getDisplayName(user?.name);
 
   if (loading) {
     return (
@@ -209,24 +218,10 @@ export default function DashboardModule() {
           </button>
           <button
             type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => navigate('/app/clientes?novo=1')}
-          >
-            + Novo Cliente
-          </button>
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={() => navigate('/app/prazos?novo=1')}
-          >
-            + Novo Prazo
-          </button>
-          <button
-            type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => navigate('/app/legal-ai')}
           >
-            Abrir Legal AI
+            Legal AI
           </button>
         </div>
       </div>
@@ -277,10 +272,7 @@ export default function DashboardModule() {
 
         <div
           className="kpi-card"
-          style={{
-            cursor: 'pointer',
-            borderColor: kpis.fatalToday > 0 ? 'rgba(239, 68, 68, 0.4)' : undefined,
-          }}
+          style={{ cursor: 'pointer' }}
           onClick={() => navigate('/app/prazos')}
           role="button"
           tabIndex={0}
@@ -416,7 +408,7 @@ export default function DashboardModule() {
                       </div>
                       <button
                         type="button"
-                        className="btn btn-success btn-sm"
+                        className="btn btn-subtle-complete btn-sm"
                         disabled={isBusy}
                         onClick={() => handleToggleDeadline(dl)}
                         title="Dar baixa neste prazo"

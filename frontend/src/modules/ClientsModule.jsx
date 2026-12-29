@@ -386,28 +386,17 @@ export default function ClientsModule() {
         </div>
 
         <div className="toolbar-right">
-          <div
-            style={{
-              display: 'inline-flex',
-              padding: 3,
-              borderRadius: 10,
-              border: '1px solid var(--border)',
-              background: 'var(--surface-2)',
-              gap: 3,
-            }}
-          >
+          <div className="segmented" role="group" aria-label="Modo de visualização">
             <button
               type="button"
-              className={`btn btn-sm ${viewMode === 'kanban' ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ border: 'none' }}
+              className={`segmented-btn ${viewMode === 'kanban' ? 'active' : ''}`}
               onClick={() => setViewMode('kanban')}
             >
               Funil Kanban
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${viewMode === 'table' ? 'btn-primary' : 'btn-ghost'}`}
-              style={{ border: 'none' }}
+              className={`segmented-btn ${viewMode === 'table' ? 'active' : ''}`}
               onClick={() => setViewMode('table')}
             >
               Tabela
@@ -554,7 +543,7 @@ export default function ClientsModule() {
                             {cl.origin && <span className="truncate" style={{ minWidth: 0 }}>{cl.origin}</span>}
                           </div>
                           <div
-                            className="flex items-center justify-between gap-1"
+                            className="flex items-center justify-between gap-1 kanban-card-actions"
                             style={{ paddingTop: 6, borderTop: '1px solid var(--border)' }}
                             onClick={(e) => e.stopPropagation()}
                           >

@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { Icon } from '../components/Icons';
+import { BrandLogo } from '../components/BrandLogo';
 
 export function LoginPage() {
   const { isAuthenticated, loading: authLoading, login, register } = useAuth();
@@ -97,19 +98,10 @@ export function LoginPage() {
         <div className="auth-brand-panel">
           <div>
             <Link to="/" className="lh-brand" style={{ width: 'fit-content' }}>
-              <div className="lh-logo-mark" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 3V19M5 7H19M7 19H17" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M5 7L3 13C3 14.5 4.2 15.5 5.5 15.5C6.8 15.5 8 14.5 8 13L5 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
-                  <path d="M19 7L16 13C16 14.5 17.2 15.5 18.5 15.5C19.8 15.5 21 14.5 21 13L19 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
-                </svg>
-              </div>
+              <BrandLogo size={38} />
               <div className="lh-brand-text">
                 <div className="lh-brand-row">
                   <strong>LEGALHUB</strong>
-                  <span className="lh-online-pill">
-                    <span className="lh-pulse" /> ONLINE
-                  </span>
                 </div>
                 <span className="lh-tagline">Everything for Legal Operations</span>
               </div>
@@ -148,13 +140,7 @@ export function LoginPage() {
         <div className="auth-form-panel">
           <div className="auth-mobile-header">
             <Link to="/" className="lh-brand" style={{ gap: 10 }}>
-              <div className="lh-logo-mark" style={{ width: 34, height: 34 }} aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                  <path d="M12 3V19M5 7H19M7 19H17" stroke="#f8fafc" strokeWidth="2" strokeLinecap="round" />
-                  <path d="M5 7L3 13C3 14.5 4.2 15.5 5.5 15.5C6.8 15.5 8 14.5 8 13L5 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
-                  <path d="M19 7L16 13C16 14.5 17.2 15.5 18.5 15.5C19.8 15.5 21 14.5 21 13L19 7Z" stroke="#fbbf24" strokeWidth="1.6" strokeLinejoin="round" />
-                </svg>
-              </div>
+              <BrandLogo size={32} />
               <div className="lh-brand-text">
                 <div className="lh-brand-row">
                   <strong style={{ fontSize: '1.02rem' }}>LEGALHUB</strong>
