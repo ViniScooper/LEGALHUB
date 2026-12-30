@@ -15,6 +15,7 @@ import { seedDatabase } from './seed.js';
 import { uploadBufferToOci, UPLOADS_DIR } from './ociUpload.js';
 import { runLegalAi, extractTextFromBuffer } from './aiService.js';
 import { lookupProcessByCnj } from './datajudService.js';
+import { searchPublicationsDjen } from './djenService.js';
 import https from 'https';
 
 const PORT = Number(process.env.PORT || 3010);
@@ -1137,6 +1138,117 @@ app.post('/api/cases/:id/timeline', requireAuth, async (req, res) => {
   return res.status(201).json({ entry, timeline: result.timeline });
 });
 
+app.post('/api/cases/:id/sync-cnj', requireAuth, async (req, res) => {
+  const firmId = req.user.firmId;
+  const id = cleanStr(req.params.id, 64);
+
+  const rows = await executeOracleSql(
+    'SELECT ID, TITLE, CNJ_NUMBER, TIMELINE_JSON FROM LGH_CASES WHERE ID = :id AND FIRM_ID = :firmId',
+    { id, firmId }
+  );
+  if (!rows.length) return res.status(404).json({ error: 'Processo não encontrado.' });
+
+  const cnj = cleanStr(col(rows[0], 'CNJ_NUMBER'), 60);
+  if (!cnj) {
+    return res.status(400).json({ error: 'Este processo não possui número CNJ cadastrado para sincronizar.' });
+  }
+
+  let lookup;
+  try {
+    lookup = await lookupProcessByCnj(cnj);
+  } catch (err) {
+    return res.status(err.statusCode || 502).json({ error: err.message || 'Falha ao consultar o DataJud CNJ.' });
+  }
+
+  if (!lookup.found) {
+    return res.json({
+      found: false,
+      addedCount: 0,
+      tribunal: lookup.tribunalAlias,
+      message: lookup.message || 'Processo não localizado na base pública do DataJud.',
+    });
+  }
+
+  const result = await withResourceLock(`case-timeline:${id}`, async () => {
+    const fresh = await executeOracleSql(
+      'SELECT TIMELINE_JSON, TITLE FROM LGH_CASES WHERE ID = :id AND FIRM_ID = :firmId',
+      { id, firmId }
+    );
+    const currentTimeline = safeJsonParse(col(fresh[0], 'TIMELINE_JSON'), []);
+    const existingKeys = new Set(
+      currentTimeline.map((t) => `${String(t?.date || '').slice(0, 10)}|${String(t?.title || '').trim().toLowerCase()}`)
+    );
+
+    const newEntries = [];
+    for (const m of lookup.movements || []) {
+      const key = `${String(m?.date || '').slice(0, 10)}|${String(m?.title || '').trim().toLowerCase()}`;
+      if (!existingKeys.has(key)) {
+        existingKeys.add(key);
+        newEntries.push({
+          id: crypto.randomUUID(),
+          date: m.date,
+          title: m.title,
+          description: m.description,
+          type: m.type || 'andamento',
+        });
+      }
+    }
+
+    const nextTimeline = [...currentTimeline, ...newEntries].sort((a, b) =>
+      String(a?.date || '').localeCompare(String(b?.date || ''))
+    );
+    const now = new Date().toISOString();
+    await executeOracleSql(
+      'UPDATE LGH_CASES SET TIMELINE_JSON = :timelineJson, UPDATED_AT = :updatedAt WHERE ID = :id AND FIRM_ID = :firmId',
+      { timelineJson: JSON.stringify(nextTimeline), updatedAt: now, id, firmId }
+    );
+    return { addedCount: newEntries.length, totalMovements: nextTimeline.length, timeline: nextTimeline, title: col(fresh[0], 'TITLE') };
+  });
+
+  if (result.addedCount > 0) {
+    await logActivity(
+      firmId,
+      req.user.id,
+      'SYNC_CNJ',
+      'case',
+      id,
+      `Sincronizou ${result.addedCount} nova(s) movimentação(ões) do DataJud (${lookup.tribunalAlias}) em "${result.title}".`
+    );
+  }
+
+  return res.json({
+    found: true,
+    addedCount: result.addedCount,
+    totalMovements: result.totalMovements,
+    timeline: result.timeline,
+    tribunal: lookup.tribunalAlias,
+    court: lookup.court,
+    message:
+      result.addedCount > 0
+        ? `${result.addedCount} nova(s) movimentação(ões) importada(s) do ${lookup.tribunalAlias}.`
+        : `Processo já está atualizado com o ${lookup.tribunalAlias}.`,
+  });
+});
+
+// ── 6.5 Publicações & Intimações DJEN (CNJ) ──────────────────────────
+app.get('/api/publications/djen', requireAuth, async (req, res) => {
+  try {
+    const data = await searchPublicationsDjen({
+      numeroOab: req.query?.numeroOab || req.query?.oab || '',
+      ufOab: req.query?.ufOab || req.query?.uf || '',
+      siglaTribunal: req.query?.siglaTribunal || req.query?.tribunal || '',
+      numeroProcesso: req.query?.numeroProcesso || req.query?.cnj || '',
+      dataInicio: req.query?.dataInicio || '',
+      dataFim: req.query?.dataFim || '',
+      pagina: req.query?.pagina || req.query?.page || 1,
+      itensPorPagina: req.query?.itensPorPagina || req.query?.limit || 15,
+    });
+    return res.json(data);
+  } catch (err) {
+    return res.status(err.statusCode || 502).json({ error: err.message || 'Falha ao consultar o DJEN.' });
+  }
+});
+
 app.post('/api/cases/:id/share-token', requireAuth, async (req, res) => {
   const firmId = req.user.firmId;
   const id = cleanStr(req.params.id, 64);
@@ -1520,42 +1632,85 @@ app.get('/api/finance', requireAuth, async (req, res) => {
 
 app.post('/api/finance', requireAuth, requireRole('socio', 'advogado'), async (req, res) => {
   const firmId = req.user.firmId;
-  const title = cleanStr(req.body?.title, 300);
+  const title = cleanStr(req.body?.title, 280);
   const txType = ['receita', 'despesa'].includes(req.body?.txType) ? req.body.txType : null;
   const amount = parseNumber(req.body?.amount, NaN);
+  const rawInstallments = Math.floor(Number(req.body?.installments || 1));
+  const installments = Number.isFinite(rawInstallments) ? Math.min(24, Math.max(1, rawInstallments)) : 1;
 
   if (!title || !txType || !Number.isFinite(amount) || amount < 0) {
     return res.status(400).json({ error: 'Informe título, tipo (receita/despesa) e valor válido.' });
   }
 
-  const id = crypto.randomUUID();
-  const payload = {
-    id,
-    firmId,
-    caseId: cleanStr(req.body?.caseId, 64),
-    clientId: cleanStr(req.body?.clientId, 64),
-    title,
-    txType,
-    category: cleanStr(req.body?.category, 80) || (txType === 'receita' ? 'honorarios' : 'operacional'),
-    amount: Number(amount.toFixed(2)),
-    dueDate: cleanStr(req.body?.dueDate, 40) || new Date().toISOString().slice(0, 10),
-    status: ['pago', 'pendente', 'atrasado'].includes(req.body?.status) ? req.body.status : 'pendente',
-    notes: cleanStr(req.body?.notes, 5000),
-    createdAt: new Date().toISOString(),
+  const baseDueStr = cleanStr(req.body?.dueDate, 40) || new Date().toISOString().slice(0, 10);
+  const baseDateParts = /^\d{4}-\d{2}-\d{2}/.test(baseDueStr)
+    ? baseDueStr.slice(0, 10).split('-').map(Number)
+    : null;
+
+  const addMonthsIso = (monthOffset) => {
+    if (!baseDateParts) return baseDueStr;
+    const [y, m, d] = baseDateParts;
+    const dt = new Date(Date.UTC(y, m - 1 + monthOffset, 1));
+    const maxDay = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+    dt.setUTCDate(Math.min(d, maxDay));
+    return dt.toISOString().slice(0, 10);
   };
 
-  await executeOracleSql(
-    `INSERT INTO LGH_FINANCE (ID, FIRM_ID, CASE_ID, CLIENT_ID, TITLE, TX_TYPE, CATEGORY, AMOUNT, DUE_DATE, STATUS, NOTES, CREATED_AT)
-     VALUES (:id, :firmId, :caseId, :clientId, :title, :txType, :category, :amount, :dueDate, :status, :notes, :createdAt)`,
-    payload
+  const category = cleanStr(req.body?.category, 80) || (txType === 'receita' ? 'honorarios' : 'operacional');
+  const statusBase = ['pago', 'pendente', 'atrasado'].includes(req.body?.status) ? req.body.status : 'pendente';
+  const caseId = cleanStr(req.body?.caseId, 64);
+  const clientId = cleanStr(req.body?.clientId, 64);
+  const notes = cleanStr(req.body?.notes, 5000);
+  const now = new Date().toISOString();
+
+  const createdIds = [];
+  for (let i = 0; i < installments; i += 1) {
+    const id = crypto.randomUUID();
+    const itemTitle = installments > 1 ? `${title} (${i + 1}/${installments})` : title;
+    const itemDueDate = addMonthsIso(i);
+    const itemStatus = i === 0 ? statusBase : 'pendente';
+    await executeOracleSql(
+      `INSERT INTO LGH_FINANCE (ID, FIRM_ID, CASE_ID, CLIENT_ID, TITLE, TX_TYPE, CATEGORY, AMOUNT, DUE_DATE, STATUS, NOTES, CREATED_AT)
+       VALUES (:id, :firmId, :caseId, :clientId, :title, :txType, :category, :amount, :dueDate, :status, :notes, :createdAt)`,
+      {
+        id,
+        firmId,
+        caseId,
+        clientId,
+        title: itemTitle,
+        txType,
+        category,
+        amount: Number(amount.toFixed(2)),
+        dueDate: itemDueDate,
+        status: itemStatus,
+        notes,
+        createdAt: now,
+      }
+    );
+    createdIds.push(id);
+  }
+
+  await logActivity(
+    firmId,
+    req.user.id,
+    'FINANCEIRO_CRIADO',
+    'finance',
+    createdIds[0],
+    installments > 1
+      ? `Lançou ${txType} "${title}" em ${installments}x de R$ ${amount.toFixed(2)}.`
+      : `Lançou ${txType} "${title}" (R$ ${amount.toFixed(2)}).`
   );
 
-  await logActivity(firmId, req.user.id, 'FINANCEIRO_CRIADO', 'finance', id, `Lançou ${txType} "${title}" (R$ ${payload.amount.toFixed(2)}).`);
-  const [{ caseMap, clientMap }, fresh] = await Promise.all([
-    getFirmLookupMaps(firmId),
-    executeOracleSql('SELECT * FROM LGH_FINANCE WHERE ID = :id AND FIRM_ID = :firmId', { id, firmId }),
-  ]);
-  return res.status(201).json(mapFinance(fresh[0], caseMap, clientMap));
+  const { caseMap, clientMap } = await getFirmLookupMaps(firmId);
+  if (installments === 1) {
+    const fresh = await executeOracleSql('SELECT * FROM LGH_FINANCE WHERE ID = :id AND FIRM_ID = :firmId', { id: createdIds[0], firmId });
+    return res.status(201).json(mapFinance(fresh[0], caseMap, clientMap));
+  }
+
+  const allFresh = await executeOracleSql('SELECT * FROM LGH_FINANCE WHERE FIRM_ID = :firmId ORDER BY DUE_DATE ASC', { firmId });
+  const createdSet = new Set(createdIds);
+  const createdItems = allFresh.filter((r) => createdSet.has(col(r, 'ID'))).map((r) => mapFinance(r, caseMap, clientMap));
+  return res.status(201).json({ createdCount: createdItems.length, items: createdItems, ...createdItems[0] });
 });
 
 app.put('/api/finance/:id', requireAuth, requireRole('socio', 'advogado'), async (req, res) => {

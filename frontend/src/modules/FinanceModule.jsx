@@ -5,6 +5,8 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Icon } from '../components/Icons';
 
+const PIX_STORAGE_KEY = 'legalhub_pix_key';
+
 const CATEGORY_OPTIONS = [
   { value: 'honorarios', label: 'Honorários Contratuais' },
   { value: 'exito', label: 'Honorários de Êxito' },
@@ -33,8 +35,30 @@ const STATUS_BADGES = {
   atrasado: 'badge-red',
 };
 
+const INSTALLMENT_OPTIONS = Array.from({ length: 24 }, (_, idx) => idx + 1);
+
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
+}
+
+function normalizeWhatsAppPhone(rawPhone) {
+  const digits = String(rawPhone || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if ((digits.length === 10 || digits.length === 11) && !digits.startsWith('55')) {
+    return `55${digits}`;
+  }
+  if (digits.length >= 12 && digits.length <= 13 && digits.startsWith('55')) {
+    return digits;
+  }
+  return '';
+}
+
+function readStoredPixKey() {
+  try {
+    return localStorage.getItem(PIX_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
 }
 
 const EMPTY_FORM = {
@@ -44,6 +68,7 @@ const EMPTY_FORM = {
   amount: '',
   dueDate: todayIso(),
   status: 'pendente',
+  installments: 1,
   clientId: '',
   caseId: '',
   notes: '',
@@ -67,6 +92,11 @@ export default function FinanceModule() {
   });
   const [clients, setClients] = useState([]);
   const [cases, setCases] = useState([]);
+
+  // Chave Pix (localStorage)
+  const [pixKey, setPixKey] = useState(readStoredPixKey);
+  const [pixPanelOpen, setPixPanelOpen] = useState(false);
+  const [pixDraft, setPixDraft] = useState(readStoredPixKey);
 
   // Filtros
   const [search, setSearch] = useState('');
@@ -168,6 +198,62 @@ export default function FinanceModule() {
     }, 0);
   }, [filteredItems]);
 
+  const clientsById = useMemo(() => {
+    const map = new Map();
+    for (const c of clients) {
+      if (c?.id) map.set(c.id, c);
+    }
+    return map;
+  }, [clients]);
+
+  const installmentPreview = useMemo(() => {
+    const count = Math.max(1, Math.min(24, Number(form.installments) || 1));
+    const total = Number(String(form.amount).replace(',', '.'));
+    if (!Number.isFinite(total) || total <= 0) {
+      return null;
+    }
+    const each = total / count;
+    return `${count}× de ${formatCurrency(each)} (total ${formatCurrency(total)})`;
+  }, [form.amount, form.installments]);
+
+  const handleSavePixKey = (e) => {
+    e.preventDefault();
+    const cleaned = pixDraft.trim();
+    try {
+      if (cleaned) {
+        localStorage.setItem(PIX_STORAGE_KEY, cleaned);
+      } else {
+        localStorage.removeItem(PIX_STORAGE_KEY);
+      }
+      setPixKey(cleaned);
+      setPixPanelOpen(false);
+      toast.success(cleaned ? 'Chave Pix salva neste navegador.' : 'Chave Pix removida.');
+    } catch {
+      toast.error('Não foi possível salvar a Chave Pix localmente.');
+    }
+  };
+
+  const handleChargeWhatsApp = (item) => {
+    const clientObj = item.clientId ? clientsById.get(item.clientId) : null;
+    const phone = normalizeWhatsAppPhone(clientObj?.phone || clientObj?.whatsapp);
+    const clientName = item.clientName || clientObj?.name || '';
+    const greeting = clientName ? `Olá, ${clientName}!` : 'Olá!';
+    const dueLabel = formatDate(item.dueDate);
+    const amountLabel = formatCurrency(item.amount);
+    const statusHint =
+      item.status === 'atrasado'
+        ? `Identificamos que o pagamento referente a "${item.title}" venceu em ${dueLabel}.`
+        : `Lembramos gentilmente do vencimento em ${dueLabel} referente a "${item.title}".`;
+
+    const pixLine = pixKey
+      ? `\n\nPara facilitar, segue nossa chave Pix para pagamento:\n${pixKey}`
+      : '';
+
+    const message = `${greeting} ${statusHint}\nValor: ${amountLabel}${pixLine}\n\nQualquer dúvida, estamos à disposição. Caso já tenha efetuado o pagamento, por favor desconsidere esta mensagem.`;
+    const waBase = phone ? `https://wa.me/${phone}` : 'https://wa.me/';
+    window.open(`${waBase}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+  };
+
   const openCreateModal = () => {
     setEditingItem(null);
     setForm({ ...EMPTY_FORM, dueDate: todayIso() });
@@ -183,6 +269,7 @@ export default function FinanceModule() {
       amount: item.amount !== undefined && item.amount !== null ? String(item.amount) : '',
       dueDate: item.dueDate ? String(item.dueDate).slice(0, 10) : todayIso(),
       status: item.status || 'pendente',
+      installments: 1,
       clientId: item.clientId || '',
       caseId: item.caseId || '',
       notes: item.notes || '',
@@ -197,6 +284,8 @@ export default function FinanceModule() {
       toast.error('Informe título e valor válido.');
       return;
     }
+
+    const installments = Math.max(1, Math.min(24, Number(form.installments) || 1));
 
     const payload = {
       title: form.title.trim(),
@@ -216,8 +305,12 @@ export default function FinanceModule() {
         await api.updateFinance(editingItem.id, payload);
         toast.success('Lançamento atualizado.');
       } else {
-        await api.createFinance(payload);
-        toast.success('Lançamento criado.');
+        const res = await api.createFinance({ ...payload, installments });
+        if (res?.createdCount > 1) {
+          toast.success(`${res.createdCount} parcelas criadas com sucesso!`);
+        } else {
+          toast.success('Lançamento criado.');
+        }
       }
       setModalOpen(false);
       setEditingItem(null);
@@ -320,13 +413,65 @@ export default function FinanceModule() {
             Fluxo de caixa, honorários contratuais, êxito e reembolso de custas processuais.
           </p>
         </div>
-        <div className="page-actions">
+        <div className="page-actions" style={{ flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              setPixDraft(pixKey);
+              setPixPanelOpen((open) => !open);
+            }}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            title={pixKey ? `Chave Pix atual: ${pixKey}` : 'Configurar Chave Pix para cobranças no WhatsApp'}
+          >
+            <Icon name="wallet" size={15} />
+            <span>{pixKey ? 'Chave Pix (OK)' : 'Chave Pix'}</span>
+          </button>
           <button type="button" className="btn btn-primary" onClick={openCreateModal}>
             <Icon name="plus" size={16} />
             Novo Lançamento
           </button>
         </div>
       </div>
+
+      {/* Painel discreto de configuração da Chave Pix */}
+      {pixPanelOpen && (
+        <div className="card mb-4" style={{ padding: 14 }}>
+          <form
+            onSubmit={handleSavePixKey}
+            className="flex items-center gap-2 flex-wrap"
+            style={{ width: '100%' }}
+          >
+            <div className="flex items-center gap-2" style={{ flex: '1 1 240px', minWidth: 0 }}>
+              <Icon name="wallet" size={16} className="text-muted" />
+              <input
+                type="text"
+                className="input"
+                placeholder="Informe CPF, CNPJ, e-mail, telefone ou chave aleatória Pix..."
+                value={pixDraft}
+                onChange={(e) => setPixDraft(e.target.value)}
+                aria-label="Chave Pix para cobranças"
+                style={{ minWidth: 0 }}
+              />
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <button type="submit" className="btn btn-primary btn-sm">
+                Salvar Pix
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setPixPanelOpen(false)}
+              >
+                Fechar
+              </button>
+            </div>
+          </form>
+          <p className="text-xs text-muted" style={{ marginTop: 8, marginBottom: 0 }}>
+            Salva apenas neste navegador para incluir automaticamente nas mensagens de cobrança via WhatsApp.
+          </p>
+        </div>
+      )}
 
       {/* 5 KPIs de Caixa */}
       <div
@@ -466,6 +611,8 @@ export default function FinanceModule() {
                 {filteredItems.map((item) => {
                   const isExpense = item.txType === 'despesa';
                   const isBusy = busyId === item.id;
+                  const canCharge =
+                    !isExpense && (item.status === 'pendente' || item.status === 'atrasado');
                   return (
                     <tr key={item.id}>
                       <td>
@@ -513,6 +660,29 @@ export default function FinanceModule() {
                       </td>
                       <td style={{ textAlign: 'right' }}>
                         <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
+                          {canCharge && (
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => handleChargeWhatsApp(item)}
+                              title={
+                                pixKey
+                                  ? 'Enviar cobrança com Chave Pix no WhatsApp'
+                                  : 'Enviar cobrança no WhatsApp'
+                              }
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                borderColor: 'color-mix(in srgb, var(--green) 42%, var(--border))',
+                                color: 'var(--green)',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              <Icon name="messageSquare" size={14} />
+                              Cobrar WhatsApp
+                            </button>
+                          )}
                           {item.status !== 'pago' && (
                             <button
                               type="button"
@@ -631,7 +801,9 @@ export default function FinanceModule() {
 
                 <div className="form-row-3">
                   <div className="field">
-                    <label className="label" htmlFor="fin-amount">Valor (R$)</label>
+                    <label className="label" htmlFor="fin-amount">
+                      {!editingItem && Number(form.installments) > 1 ? 'Valor Total (R$)' : 'Valor (R$)'}
+                    </label>
                     <input
                       id="fin-amount"
                       type="number"
@@ -645,7 +817,9 @@ export default function FinanceModule() {
                     />
                   </div>
                   <div className="field">
-                    <label className="label" htmlFor="fin-due">Vencimento</label>
+                    <label className="label" htmlFor="fin-due">
+                      {!editingItem && Number(form.installments) > 1 ? '1º Vencimento' : 'Vencimento'}
+                    </label>
                     <input
                       id="fin-due"
                       type="date"
@@ -669,6 +843,45 @@ export default function FinanceModule() {
                     </select>
                   </div>
                 </div>
+
+                {!editingItem && (
+                  <div className="field">
+                    <label className="label" htmlFor="fin-installments">Parcelamento</label>
+                    <select
+                      id="fin-installments"
+                      className="select"
+                      value={form.installments}
+                      onChange={(e) =>
+                        setForm((p) => ({
+                          ...p,
+                          installments: Math.max(1, Math.min(24, Number(e.target.value) || 1)),
+                        }))
+                      }
+                    >
+                      {INSTALLMENT_OPTIONS.map((n) => (
+                        <option key={n} value={n}>
+                          {n === 1 ? '1x (à vista / parcela única)' : `${n}x (mensal)`}
+                        </option>
+                      ))}
+                    </select>
+                    {installmentPreview && (
+                      <div
+                        className="text-xs"
+                        style={{
+                          marginTop: 6,
+                          padding: '6px 10px',
+                          borderRadius: 8,
+                          background: 'var(--primary-soft)',
+                          border: '1px solid var(--primary-border)',
+                          color: 'var(--text-soft)',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {installmentPreview}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <div className="form-row">
                   <div className="field">
@@ -719,7 +932,13 @@ export default function FinanceModule() {
                   Cancelar
                 </button>
                 <button type="submit" className="btn btn-primary" disabled={saving}>
-                  {saving ? 'Salvando...' : editingItem ? 'Salvar Alterações' : 'Criar Lançamento'}
+                  {saving
+                    ? 'Salvando...'
+                    : editingItem
+                    ? 'Salvar Alterações'
+                    : Number(form.installments) > 1
+                    ? `Gerar ${form.installments} Parcelas`
+                    : 'Criar Lançamento'}
                 </button>
               </div>
             </form>

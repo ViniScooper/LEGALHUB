@@ -3255,3 +3255,118 @@ img, svg {
     font-size: 1.3rem;
   }
 }
+
+
+/* ==========================================================================
+   Landing Page — Diferenciais (3x2 desktop / 2x3 tablet / 1x6 mobile)
+   ========================================================================== */
+.lh-nav-links a:not(.lh-btn) {
+  white-space: nowrap;
+}
+
+.lh-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.lh-diff-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  transition: transform 0.16s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.lh-diff-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--primary-border);
+  box-shadow: var(--shadow);
+}
+
+.lh-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lh-diff-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.lh-diff-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.lh-diff-card h3 {
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.lh-diff-card p {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  .lh-diff-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lh-menu-toggle {
+    display: flex;
+  }
+  .lh-nav-links {
+    display: none;
+    position: absolute;
+    top: 72px;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px 24px;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+  .lh-nav-links.open {
+    display: flex;
+  }
+}
+
+@media (max-width: 600px) {
+  .lh-diff-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .lh-diff-card {
+    padding: 20px;
+  }
+}

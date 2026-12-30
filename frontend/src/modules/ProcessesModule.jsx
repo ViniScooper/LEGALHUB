@@ -145,6 +145,7 @@ export default function ProcessesModule() {
   const [addingTimeline, setAddingTimeline] = useState(false);
   const [movingId, setMovingId] = useState(null);
   const [sharingToken, setSharingToken] = useState(false);
+  const [syncingCaseId, setSyncingCaseId] = useState(null);
 
   const loadData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -303,6 +304,49 @@ export default function ProcessesModule() {
       toast.error(err?.message || 'Erro ao consultar o processo no DataJud.');
     } finally {
       setLookingUpCnj(false);
+    }
+  };
+
+  const handleSyncCaseCnj = async (caseItem) => {
+    if (!caseItem?.id || !caseItem?.cnjNumber || syncingCaseId === caseItem.id) return;
+    setSyncingCaseId(caseItem.id);
+    try {
+      const res = await api.syncCaseCnj(caseItem.id);
+      if (res?.found) {
+        const nextTimeline = Array.isArray(res.timeline)
+          ? res.timeline
+          : Array.isArray(caseItem.timeline)
+          ? caseItem.timeline
+          : [];
+        const nextCourt = res.court || caseItem.court;
+        const updatedAt = new Date().toISOString();
+
+        setCases((prev) =>
+          prev.map((c) =>
+            c.id === caseItem.id
+              ? { ...c, timeline: nextTimeline, court: nextCourt, updatedAt }
+              : c
+          )
+        );
+        setSelectedCase((prev) =>
+          prev && prev.id === caseItem.id
+            ? { ...prev, timeline: nextTimeline, court: nextCourt, updatedAt }
+            : prev
+        );
+
+        toast.success(
+          res.message ||
+            (res.addedCount > 0
+              ? `${res.addedCount} movimentação(ões) sincronizada(s) do CNJ.`
+              : 'Processo já está atualizado com o CNJ.')
+        );
+      } else {
+        toast.info(res?.message || 'Nenhuma movimentação encontrada para este CNJ no DataJud.');
+      }
+    } catch (err) {
+      toast.error(err?.message || 'Erro ao sincronizar movimentações no CNJ.');
+    } finally {
+      setSyncingCaseId(null);
     }
   };
 
@@ -483,6 +527,7 @@ export default function ProcessesModule() {
   }, [selectedCase?.timeline]);
 
   const currentShareUrl = selectedCase?.publicToken ? buildTrackUrl(selectedCase.publicToken) : '';
+  const isSyncingSelected = Boolean(selectedCase && syncingCaseId === selectedCase.id);
 
   return (
     <div>
@@ -781,8 +826,32 @@ export default function ProcessesModule() {
                 <h2 className="modal-title" id="case-drawer-title" style={{ wordBreak: 'break-word' }}>
                   {selectedCase.title}
                 </h2>
-                <div className="text-xs text-muted font-mono">
-                  {selectedCase.cnjNumber || 'Sem número CNJ'}
+                <div className="flex items-center gap-2 flex-wrap" style={{ marginTop: 4 }}>
+                  <span className="text-xs text-muted font-mono">
+                    {selectedCase.cnjNumber || 'Sem número CNJ'}
+                  </span>
+                  {selectedCase.cnjNumber && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      disabled={isSyncingSelected}
+                      onClick={() => handleSyncCaseCnj(selectedCase)}
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '3px 9px',
+                        fontSize: '0.75rem',
+                      }}
+                    >
+                      {isSyncingSelected ? (
+                        <span className="spinner spinner-sm" />
+                      ) : (
+                        <Icon name="zap" size={13} />
+                      )}
+                      {isSyncingSelected ? 'Sincronizando...' : 'Sincronizar no CNJ'}
+                    </button>
+                  )}
                 </div>
               </div>
               <button

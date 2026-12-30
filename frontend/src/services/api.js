@@ -109,6 +109,8 @@ export const api = {
   // Cases (Processos)
   getCases: (params) => request(`/api/cases${toQueryString(params)}`),
   lookupCnj: (cnj) => request(`/api/cases/lookup-cnj${toQueryString({ cnj })}`),
+  syncCaseCnj: (id) =>
+    request(`/api/cases/${encodeURIComponent(id)}/sync-cnj`, { method: 'POST' }),
   createCase: (data) =>
     request('/api/cases', { method: 'POST', body: data }),
   updateCase: (id, data) =>
@@ -123,6 +125,9 @@ export const api = {
   // Public Case Track (Portal do Cliente)
   getPublicCaseTrack: (token) =>
     request(`/api/track/${encodeURIComponent(token)}`, { skipAuth: true }),
+
+  // Publications (DJEN / OAB)
+  searchDjen: (params) => request(`/api/publications/djen${toQueryString(params)}`),
 
   // Deadlines (Prazos)
   getDeadlines: (params) => request(`/api/deadlines${toQueryString(params)}`),

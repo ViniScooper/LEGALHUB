@@ -13,53 +13,77 @@ const HUB_MODULES = [
     name: 'Dashboard',
     sub: 'Visão geral',
     color: '#6366f1',
-    desc: 'Painel executivo em tempo real com prazos críticos do dia, processos ativos, faturamento mensal e produtividade da equipe.',
-    highlights: ['342 processos ativos monitorados', '0 prazos perdidos no mês', 'Resumo diário automático para sócios'],
+    desc: 'Painel executivo em tempo real com prazos críticos, resumo diário pronto para WhatsApp, receita mensal e produtividade da equipe.',
+    highlights: [
+      'Alertas de prazos fatais (48h e atrasados)',
+      'Resumo diário de prazos em 1 clique no WhatsApp',
+      'Visão consolidada de receita e processos ativos',
+    ],
   },
   {
     id: 'processos',
     icon: 'scales',
     name: 'Processos',
-    sub: 'Gestão processual',
+    sub: 'DataJud CNJ & Sync',
     color: '#0ea5e9',
-    desc: 'Controle completo da carteira de processos com captura de andamentos, linha do tempo do caso, partes e documentos vinculados.',
-    highlights: ['Consulta unificada por CNJ e tribunal', 'Histórico completo de movimentações', 'Etiquetas por área e fase processual'],
+    desc: 'Gestão processual completa com busca automática pelo número CNJ no DataJud, sincronização contínua de andamentos, Kanban por fase e link público para o cliente.',
+    highlights: [
+      'Autopreenchimento e sync contínuo via DataJud / CNJ',
+      'Linha do tempo oficial de movimentações do tribunal',
+      'Portal Público do Cliente (/acompanhar/:token) sem login',
+    ],
   },
   {
     id: 'clientes',
     icon: 'users',
     name: 'Clientes',
-    sub: 'CRM jurídico',
+    sub: 'CRM 360° e PDF',
     color: '#10b981',
-    desc: 'Funil comercial do primeiro contato no WhatsApp até o contrato assinado, com ficha 360° do cliente e histórico de atendimentos.',
-    highlights: ['Pipeline visual de captação', 'Cadastro completo PF e PJ', 'Histórico centralizado de interações'],
+    desc: 'CRM jurídico 360° do primeiro contato até o contrato assinado, com ficha completa PF/PJ, processos vinculados e relatório executivo do cliente em PDF.',
+    highlights: [
+      'Relatório Executivo do Cliente em PDF pronto para envio',
+      'Pipeline visual de captação e histórico de atendimentos',
+      'Acesso integrado a processos, documentos e honorários',
+    ],
   },
   {
     id: 'documentos',
     icon: 'folder',
     name: 'Documentos',
-    sub: 'GED e contratos',
+    sub: 'GED & DocCollect',
     color: '#f59e0b',
-    desc: 'Gestão eletrônica de documentos com coleta por link, modelos inteligentes de contratos/peças e dossiê PDF pronto para o PJe.',
-    highlights: ['Geração automática de procurações e contratos', 'Coleta organizada sem caos no WhatsApp', 'Versionamento e busca instantânea'],
+    desc: 'Gestão eletrônica de documentos com Coleta Inteligente DocCollect (/coleta/:token) no OCI Object Storage, modelos de contratos e peças sem caos no WhatsApp.',
+    highlights: [
+      'Link público DocCollect sem login para envio de arquivos',
+      'Armazenamento seguro e escalável no OCI Object Storage',
+      'Geração rápida de procurações, contratos e dossiês',
+    ],
   },
   {
     id: 'legal-ai',
     icon: 'sparkles',
     name: 'Legal AI',
-    sub: 'Assistente inteligente',
+    sub: 'GPT-OSS 120B + PDF',
     color: '#a855f7',
-    desc: 'Inteligência artificial treinada para resumir processos extensos, revisar cláusulas de contratos e apoiar a redação de peças.',
-    highlights: ['Resumo executivo de autos em segundos', 'Revisão de riscos contratuais', 'Rascunho assistido de petições'],
+    desc: 'Inteligência artificial real (openai/gpt-oss-120b) com upload de PDF/TXT para leitura de petições e contratos, resumo executivo e extração automática de prazos.',
+    highlights: [
+      'Leitura real de petições e contratos em PDF ou TXT',
+      'Extração automática de prazos e pontos de risco',
+      'Rascunho assistido de peças com sigilo e LGPD',
+    ],
   },
   {
     id: 'prazos',
     icon: 'clock',
     name: 'Prazos',
-    sub: 'Agenda e alertas',
+    sub: 'DJEN / OAB & Alertas',
     color: '#ef4444',
-    desc: 'Agenda jurídica inteligente com contagem de dias úteis, audiências sincronizadas e alertas automáticos no WhatsApp e e-mail.',
-    highlights: ['Alertas de prazos fatais (D-5, D-2, D-0)', 'Delegação de tarefas por responsável', 'Calendário de audiências da equipe'],
+    desc: 'Caixa de Intimações por OAB integrada ao DJEN oficial do CNJ, resumo por IA, criação de prazo em 1 clique e resumo diário da equipe no WhatsApp.',
+    highlights: [
+      'Publicações oficiais por OAB direto do DJEN / CNJ',
+      'Resumo por IA e conversão em prazo com 1 clique',
+      'Calendário de audiências e alertas diários no WhatsApp',
+    ],
   },
   {
     id: 'calculos',
@@ -67,17 +91,25 @@ const HUB_MODULES = [
     name: 'Cálculos',
     sub: 'Cálculos jurídicos',
     color: '#14b8a6',
-    desc: 'Atualização monetária, juros, liquidação trabalhista, previdenciária e cível com memória de cálculo pronta para juntar nos autos.',
-    highlights: ['Índices oficiais atualizados (IPCA, INPC, Selic)', 'Relatório PDF com memória detalhada', 'Simulações rápidas para acordos'],
+    desc: 'Atualização monetária, juros e liquidação trabalhista, previdenciária e cível com memória de cálculo pronta para juntar nos autos.',
+    highlights: [
+      'Índices oficiais atualizados (IPCA, INPC, Selic)',
+      'Relatório PDF com memória detalhada',
+      'Simulações rápidas para acordos e audiências',
+    ],
   },
   {
     id: 'financeiro',
     icon: 'wallet',
     name: 'Financeiro',
-    sub: 'Honorários e caixa',
+    sub: 'Parcelas & Pix',
     color: '#22c55e',
-    desc: 'Gestão financeira pensada para escritórios: honorários fixos, êxito, sucumbência, custas processuais, cobranças e fluxo de caixa.',
-    highlights: ['Controle de parcelas e inadimplência', 'Custas vinculadas a cada processo', 'DRE e repasse de sócios'],
+    desc: 'Honorários parcelados (1x–24x), êxito, sucumbência e custas processuais vinculadas a cada caso, com cobrança Pix pronta para enviar no WhatsApp.',
+    highlights: [
+      'Parcelamento automático de honorários (1x a 24x)',
+      'Cobrança Pix com mensagem pronta para WhatsApp',
+      'Fluxo de caixa, inadimplência e custas por processo',
+    ],
   },
   {
     id: 'jurisprudencia',
@@ -85,8 +117,12 @@ const HUB_MODULES = [
     name: 'Jurisprudência',
     sub: 'Pesquisa jurídica',
     color: '#3b82f6',
-    desc: 'Busca inteligente de precedentes, súmulas e decisões recentes nos tribunais superiores e estaduais com salvamento por tese.',
-    highlights: ['Filtros por tribunal, relator e tema', 'Banco interno de teses do escritório', 'Citação formatada em 1 clique'],
+    desc: 'Busca organizada de precedentes, súmulas e decisões recentes nos tribunais superiores e estaduais com salvamento por tese jurídica.',
+    highlights: [
+      'Filtros por tribunal, relator e tema',
+      'Banco interno de teses do escritório',
+      'Citação formatada em 1 clique',
+    ],
   },
   {
     id: 'automacoes',
@@ -94,26 +130,83 @@ const HUB_MODULES = [
     name: 'Automações',
     sub: 'Fluxos de trabalho',
     color: '#eab308',
-    desc: 'Crie fluxos automáticos: ao chegar uma intimação ou novo cliente, o LEGALHUB cria prazos, notifica o responsável e envia mensagem.',
-    highlights: ['Gatilhos automáticos por movimentação', 'Cobrança automática de documentos', 'Notificações integradas ao WhatsApp'],
+    desc: 'Automatize rotinas operacionais conectando intimações, prazos, coleta de documentos e notificações no WhatsApp sem trabalho repetitivo.',
+    highlights: [
+      'Gatilhos automáticos por movimentação e prazo',
+      'Cobrança organizada de documentos pendentes',
+      'Alertas integrados para equipe e clientes',
+    ],
   },
   {
     id: 'equipe',
     icon: 'shield',
     name: 'Equipe',
-    sub: 'Colaboradores',
+    sub: 'RBAC & Multi-Escritório',
     color: '#ec4899',
-    desc: 'Controle de permissões por perfil (Sócio, Advogado, Estagiário, Financeiro), distribuição de carga e acompanhamento de entregas.',
-    highlights: ['Permissões granulares (RBAC)', 'Visão de tarefas por colaborador', 'Trilha de auditoria e LGPD'],
+    desc: 'Gestão multi-escritório com aprovação manual de acessos pelo administrador, permissões granulares por perfil (RBAC) e trilha de auditoria.',
+    highlights: [
+      'Aprovação manual admin multi-escritório',
+      'RBAC granular (Sócio, Advogado, Estagiário, Financeiro)',
+      'Controle de carga e conformidade LGPD',
+    ],
   },
   {
     id: 'analytics',
     icon: 'trending',
     name: 'Analytics',
-    sub: 'Indicadores',
+    sub: 'Indicadores & BI',
     color: '#8b5cf6',
-    desc: 'BI jurídico completo para decisões estratégicas: lucratividade por área, taxa de êxito, tempo médio de processo e CAC comercial.',
-    highlights: ['KPIs em tempo real para sócios', 'Rentabilidade por cliente e carteira', 'Exportação executiva de relatórios'],
+    desc: 'BI jurídico para decisões estratégicas: lucratividade por área, status da carteira, volume de prazos e indicadores financeiros em tempo real.',
+    highlights: [
+      'KPIs executivos em tempo real para sócios',
+      'Distribuição por área, fase e rentabilidade',
+      'Exportação limpa de relatórios gerenciais',
+    ],
+  },
+];
+
+const DIFFERENTIALS = [
+  {
+    id: 'djen',
+    icon: 'bell',
+    tag: 'DJEN / CNJ',
+    title: 'Intimações DJEN por OAB',
+    desc: 'Busca automática de publicações oficiais do CNJ vinculadas à sua OAB, com resumo por IA e criação de prazo em 1 clique.',
+  },
+  {
+    id: 'datajud',
+    icon: 'scales',
+    tag: 'DataJud API',
+    title: 'DataJud CNJ & Sync',
+    desc: 'Autopreenchimento pelo número CNJ e atualização contínua dos andamentos direto na linha do tempo de cada processo.',
+  },
+  {
+    id: 'legal-ai',
+    icon: 'sparkles',
+    tag: 'gpt-oss-120b',
+    title: 'Legal AI 120B + PDF',
+    desc: 'Leitura real de petições e contratos em PDF ou TXT com resumo executivo, análise de riscos e extração automática de prazos.',
+  },
+  {
+    id: 'portal',
+    icon: 'link',
+    tag: 'OCI Storage',
+    title: 'Portal do Cliente & DocCollect',
+    desc: 'Seu cliente acompanha o processo por link público e envia documentos direto para o OCI Object Storage, sem login e sem caos no WhatsApp.',
+  },
+  {
+    id: 'financeiro',
+    icon: 'wallet',
+    tag: '1x–24x · Pix',
+    title: 'Honorários Parcelados & Pix',
+    desc: 'Parcelamento automático de honorários (1x–24x), cobrança Pix no WhatsApp e resumo diário de prazos da equipe em um clique.',
+  },
+  {
+    id: 'relatorio',
+    icon: 'fileText',
+    tag: 'PDF & RBAC',
+    title: 'Relatório PDF & Multi-Escritório',
+    desc: 'Dossiê executivo 360° do cliente em PDF, permissões granulares por perfil e aprovação manual de usuários pelo administrador.',
   },
 ];
 
@@ -126,7 +219,7 @@ const SHOWCASE_ITEMS = [
     alt: 'Captura de tela real do Dashboard Executivo do LEGALHUB',
     caption: 'Visão executiva consolidada em tempo real',
     description:
-      'Acompanhe prazos fatais das próximas 48 horas, processos ativos, receita mensal e últimas ações da equipe sem alternar entre planilhas.',
+      'Acompanhe prazos fatais das próximas 48 horas, resumo diário no WhatsApp, processos ativos e receita mensal sem alternar entre planilhas.',
   },
   {
     id: 'processos',
@@ -134,9 +227,9 @@ const SHOWCASE_ITEMS = [
     icon: 'scales',
     image: '/showcase/legalhub_processos.png',
     alt: 'Captura de tela real da gestão de Processos em Kanban do LEGALHUB',
-    caption: 'Fluxo processual visual por fase',
+    caption: 'Fluxo processual visual por fase com DataJud CNJ',
     description:
-      'Organize toda a carteira em colunas claras — de distribuição e instrução até sentença e recurso — com consulta rápida por CNJ e cliente.',
+      'Organize toda a carteira em colunas claras — de distribuição e instrução até sentença e recurso — com consulta CNJ, sync de andamentos e link do cliente.',
   },
   {
     id: 'analytics',
@@ -159,13 +252,14 @@ const PLANS = [
     badge: 'Autônomos & Boutiques',
     price: '149',
     period: '/mês',
-    desc: 'Para advogados e pequenos escritórios centralizarem toda a operação.',
+    desc: 'Para advogados e pequenos escritórios centralizarem toda a operação jurídica.',
     features: [
-      'Até 3 usuários incluídos',
-      'Processos, Prazos, Clientes e GED',
-      'Cálculos jurídicos e Financeiro',
-      'Alertas automáticos de prazos',
-      'Suporte via WhatsApp',
+      'Até 3 usuários com aprovação admin e RBAC',
+      'Busca DataJud CNJ & sync de andamentos',
+      'Intimações DJEN por OAB + agenda de prazos',
+      'Portal do Cliente & DocCollect (OCI Storage)',
+      'Honorários parcelados (1x–24x) e cobrança Pix',
+      'Cálculos jurídicos, CRM 360° e Relatório PDF',
     ],
     featured: false,
   },
@@ -175,13 +269,14 @@ const PLANS = [
     badge: 'Mais Escolhido',
     price: '349',
     period: '/mês',
-    desc: 'Todos os 12 módulos liberados com Legal AI, Automações e Analytics.',
+    desc: 'Todos os 12 módulos liberados com Legal AI 120B, DJEN com IA e Automações.',
     features: [
-      'Até 10 usuários incluídos',
-      'Todos os 12 módulos (inclui Legal AI)',
-      'Automações de fluxo + WhatsApp',
-      'Jurisprudência + Analytics executivo',
-      'Migração assistida de planilhas/sistemas',
+      'Até 10 usuários e todos os 12 módulos',
+      'Legal AI 120B real com upload de PDF/TXT',
+      'Resumo IA de intimações DJEN & prazo em 1 clique',
+      'Resumo diário de prazos e cobrança Pix no WhatsApp',
+      'Portal do Cliente, DocCollect & Automações',
+      'Jurisprudência, Analytics & BI e migração assistida',
     ],
     featured: true,
   },
@@ -191,13 +286,13 @@ const PLANS = [
     badge: 'Bancas & Departamentos',
     price: 'Sob consulta',
     period: '',
-    desc: 'Infraestrutura dedicada em nuvem, integrações via API e SLA prioritário.',
+    desc: 'Infraestrutura dedicada em nuvem, gestão multi-escritório e SLA prioritário.',
     features: [
-      'Usuários e filiais ilimitados',
-      'Banco de dados dedicado + LGPD avançada',
-      'API REST, Webhooks e SSO',
-      'Treinamento ao vivo da equipe',
-      'Gerente de conta dedicado',
+      'Usuários ilimitados e gestão multi-escritório',
+      'DataJud CNJ, DJEN por OAB e Legal AI 120B sem fila',
+      'OCI Object Storage dedicado + LGPD avançada',
+      'API REST, Webhooks e SSO corporativo',
+      'Treinamento ao vivo e gerente de conta dedicado',
     ],
     featured: false,
   },
@@ -205,20 +300,20 @@ const PLANS = [
 
 const FAQS = [
   {
-    q: 'Os 12 módulos funcionam de forma integrada no mesmo login?',
-    a: 'Sim! Esse é o propósito do LEGALHUB: ao cadastrar um cliente no CRM, ele já fica disponível em Processos, Documentos (GED), Financeiro, Prazos, Legal AI e Analytics — sem retrabalho nem várias abas abertas.',
+    q: 'Os 12 módulos e os portais externos funcionam no mesmo login?',
+    a: 'Sim! Ao cadastrar um cliente no CRM 360°, ele já fica disponível em Processos, Prazos, Documentos (GED), Financeiro, Legal AI e Analytics. Além disso, você gera links seguros de acompanhamento (/acompanhar/:token) e coleta de documentos (/coleta/:token) sem exigir login do cliente.',
   },
   {
-    q: 'Vocês ajudam na migração dos dados do meu sistema atual ou planilhas?',
-    a: 'Sim. Nossa equipe faz a importação assistida de clientes, processos e modelos de documentos para seu escritório começar operando rapidamente e sem perda de histórico.',
+    q: 'Como funcionam as intimações DJEN por OAB e a busca DataJud CNJ?',
+    a: 'Basta informar o número CNJ para autopreencher os dados e sincronizar andamentos oficiais do DataJud. Na Caixa de Intimações, o sistema consulta publicações oficiais do DJEN/CNJ pela sua OAB, resume o teor com IA e permite criar o prazo processual em 1 clique.',
   },
   {
-    q: 'O Legal AI garante sigilo dos dados dos clientes?',
-    a: 'Sim. Os documentos e prompts do seu escritório operam em ambiente isolado e criptografado, em conformidade com a LGPD e o sigilo profissional da advocacia.',
+    q: 'O Legal AI com PDF e o DocCollect garantem sigilo dos dados?',
+    a: 'Sim. As análises com Legal AI (openai/gpt-oss-120b) e os uploads do DocCollect no OCI Object Storage operam com isolamento por escritório, autenticação RBAC e aprovação manual do administrador, em conformidade com a LGPD.',
   },
   {
-    q: 'Posso agendar uma apresentação antes de contratar?',
-    a: 'Sim! Preencha o formulário abaixo para agendar uma demonstração guiada ou clique em "Entrar na Plataforma" para solicitar acesso do seu escritório.',
+    q: 'Vocês ajudam na migração e implantação do escritório?',
+    a: 'Sim. Nossa equipe faz a importação assistida de clientes, processos e modelos para seu escritório começar operando rapidamente. Preencha o formulário abaixo para agendar uma apresentação guiada.',
   },
 ];
 
@@ -233,7 +328,7 @@ function formatBRL(value) {
 export function LandingPage() {
   const { isDark, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [selectedId, setSelectedId] = useState('dashboard');
+  const [selectedId, setSelectedId] = useState('processos');
   const [showcaseId, setShowcaseId] = useState('dashboard');
   const [lawyers, setLawyers] = useState(5);
   const [activeCases, setActiveCases] = useState(180);
@@ -292,9 +387,10 @@ export function LandingPage() {
           </a>
 
           <nav className={`lh-nav-links ${menuOpen ? 'open' : ''}`}>
-            <a href="#ecossistema" onClick={() => setMenuOpen(false)}>12 Módulos</a>
+            <a href="#ecossistema" onClick={() => setMenuOpen(false)}>Módulos</a>
+            <a href="#diferenciais" onClick={() => setMenuOpen(false)}>Diferenciais</a>
             <a href="#por-dentro" onClick={() => setMenuOpen(false)}>Por dentro</a>
-            <a href="#roi" onClick={() => setMenuOpen(false)}>Calculadora ROI</a>
+            <a href="#roi" onClick={() => setMenuOpen(false)}>ROI</a>
             <a href="#planos" onClick={() => setMenuOpen(false)}>Planos</a>
             <a href="#faq" onClick={() => setMenuOpen(false)}>Dúvidas</a>
             <button
@@ -328,11 +424,11 @@ export function LandingPage() {
         <div className="lh-container">
           <div className="lh-hero-top">
             <span className="lh-eyebrow">
-              <span className="lh-pulse" /> LEGALHUB · Everything for Legal Operations
+              <span className="lh-pulse" /> DataJud CNJ · DJEN · Legal AI 120B · DocCollect
             </span>
             <h1>Seu escritório. Um só lugar.</h1>
             <p className="lh-hero-sub">
-              Gestão, inteligência artificial, processos, clientes e documentos em uma única plataforma.
+              Intimações DJEN por OAB, sincronização DataJud CNJ, Legal AI com leitura de PDF, Portal do Cliente, Coleta DocCollect na nuvem e honorários parcelados com Pix — integrados em uma única plataforma.
             </p>
             <div className="lh-hero-actions">
               <Link to="/login" className="lh-btn lh-btn-primary">
@@ -416,14 +512,42 @@ export function LandingPage() {
       <section className="lh-stats">
         <div className="lh-container lh-stats-grid">
           <div className="lh-stat"><strong>12</strong><span>Módulos nativos integrados</span></div>
-          <div className="lh-stat"><strong>-60%</strong><span>Menos trabalho operacional</span></div>
-          <div className="lh-stat"><strong>100%</strong><span>Em nuvem e adequado à LGPD</span></div>
+          <div className="lh-stat"><strong>1 clique</strong><span>De intimação DJEN para prazo</span></div>
+          <div className="lh-stat"><strong>100%</strong><span>Em nuvem (OCI) e LGPD</span></div>
           <div className="lh-stat"><strong>24h</strong><span>Implantação assistida</span></div>
         </div>
       </section>
 
+      {/* DIFERENCIAIS */}
+      <section className="lh-section" id="diferenciais">
+        <div className="lh-container">
+          <div className="lh-section-header">
+            <span className="lh-section-tag">Recursos Reais em Produção</span>
+            <h2>Diferenciais que substituem 4 ferramentas</h2>
+            <p>
+              Intimações oficiais, inteligência artificial real, portal do cliente, cobrança Pix e relatórios executivos — além de Cálculos Jurídicos, Jurisprudência, Automações e Analytics &amp; BI no mesmo login.
+            </p>
+          </div>
+
+          <div className="lh-diff-grid">
+            {DIFFERENTIALS.map((item) => (
+              <article key={item.id} className="lh-diff-card">
+                <div className="lh-diff-head">
+                  <span className="lh-diff-icon">
+                    <Icon name={item.icon} size={20} strokeWidth={1.85} />
+                  </span>
+                  <span className="lh-diff-tag">{item.tag}</span>
+                </div>
+                <h3>{item.title}</h3>
+                <p>{item.desc}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* VEJA O LEGALHUB POR DENTRO (SHOWCASE REAL) */}
-      <section className="lh-section" id="por-dentro">
+      <section className="lh-section lh-section-alt" id="por-dentro">
         <div className="lh-container">
           <div className="lh-section-header">
             <span className="lh-section-tag">Interface Real</span>
@@ -478,7 +602,7 @@ export function LandingPage() {
       </section>
 
       {/* CALCULADORA INTERATIVA DE ECONOMIA (ROI) */}
-      <section className="lh-section lh-section-alt" id="roi">
+      <section className="lh-section" id="roi">
         <div className="lh-container">
           <div className="lh-section-header">
             <span className="lh-section-tag">Simulador de ROI</span>
@@ -545,7 +669,7 @@ export function LandingPage() {
               <p className="lh-roi-note">
                 <Icon name="clock" size={14} />
                 <span>
-                  Estimativa calculada com base em <strong>R$ 110/hora técnica jurídica</strong> e redução de tarefas repetitivas (prazos, peças, cobranças e consolidação de dados).
+                  Estimativa calculada com base em <strong>R$ 110/hora técnica jurídica</strong> e redução de tarefas repetitivas (prazos, intimações, peças, cobranças e coleta de documentos).
                 </span>
               </p>
             </div>
@@ -583,7 +707,7 @@ export function LandingPage() {
       </section>
 
       {/* PLANOS */}
-      <section className="lh-section" id="planos">
+      <section className="lh-section lh-section-alt" id="planos">
         <div className="lh-container">
           <div className="lh-section-header">
             <span className="lh-section-tag">Planos Transparentes</span>
@@ -630,7 +754,7 @@ export function LandingPage() {
       </section>
 
       {/* FAQ */}
-      <section className="lh-section lh-section-alt" id="faq">
+      <section className="lh-section" id="faq">
         <div className="lh-container lh-faq-wrap">
           <div className="lh-section-header">
             <span className="lh-section-tag">Perguntas Frequentes</span>
@@ -662,12 +786,12 @@ export function LandingPage() {
       </section>
 
       {/* DEMONSTRAÇÃO / CONTATO */}
-      <section className="lh-section" id="demo">
+      <section className="lh-section lh-section-alt" id="demo">
         <div className="lh-container lh-contact-grid">
           <div className="lh-contact-info">
-            <span className="lh-section-tag">Demonstração ao Vivo</span>
+            <span className="lh-section-tag">Demonstração Guiada</span>
             <h2>Leve o LEGALHUB para o seu escritório</h2>
-            <p>Agende uma demonstração gratuita de 15 minutos e veja como unir os 12 módulos da sua operação jurídica em um único lugar.</p>
+            <p>Agende uma demonstração gratuita de 15 minutos e veja na prática DataJud CNJ, DJEN por OAB, Legal AI 120B, Portal do Cliente e DocCollect funcionando juntos.</p>
 
             <div className="lh-contact-meta">
               <div>

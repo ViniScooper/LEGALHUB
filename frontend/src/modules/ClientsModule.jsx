@@ -297,6 +297,10 @@ export default function ClientsModule() {
     }
   };
 
+  const handlePrintDossier = () => {
+    window.print();
+  };
+
   const financeTotals = useMemo(() => {
     const items = dossier?.finance || [];
     let received = 0;
@@ -319,7 +323,82 @@ export default function ClientsModule() {
 
   return (
     <div>
-      <div className="page-header">
+      <style>{`
+        .client-print-report {
+          display: none;
+        }
+        @media print {
+          body * {
+            visibility: hidden !important;
+          }
+          .no-print,
+          .no-print * {
+            display: none !important;
+          }
+          .client-print-report,
+          .client-print-report * {
+            visibility: visible !important;
+          }
+          .client-print-report {
+            display: block !important;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            background: #ffffff !important;
+            color: #111827 !important;
+            padding: 24px 28px;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            font-size: 12px;
+            line-height: 1.45;
+          }
+          .client-print-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            border-bottom: 2px solid #1f2937;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+          }
+          .client-print-section {
+            margin-bottom: 18px;
+            page-break-inside: avoid;
+          }
+          .client-print-section h3 {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #1f2937;
+            border-bottom: 1px solid #d1d5db;
+            padding-bottom: 4px;
+            margin: 0 0 10px 0;
+          }
+          .client-print-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px 18px;
+          }
+          .client-print-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 6px;
+          }
+          .client-print-table th,
+          .client-print-table td {
+            border: 1px solid #d1d5db;
+            padding: 6px 8px;
+            text-align: left;
+            font-size: 11px;
+            color: #111827;
+          }
+          .client-print-table th {
+            background: #f3f4f6 !important;
+            font-weight: 700;
+          }
+        }
+      `}</style>
+
+      <div className="page-header no-print">
         <div>
           <h1 className="page-title">Clientes &amp; CRM</h1>
           <p className="page-subtitle">
@@ -337,13 +416,13 @@ export default function ClientsModule() {
       </div>
 
       {error && (
-        <div className="card mb-4" style={{ borderColor: 'rgba(239, 68, 68, 0.35)', background: 'var(--red-soft)' }}>
+        <div className="card mb-4 no-print" style={{ borderColor: 'rgba(239, 68, 68, 0.35)', background: 'var(--red-soft)' }}>
           <span className="text-sm text-red" style={{ fontWeight: 600 }}>{error}</span>
         </div>
       )}
 
       {/* Toolbar de Filtros */}
-      <div className="toolbar">
+      <div className="toolbar no-print">
         <div className="toolbar-left">
           <div className="search-box" style={{ flex: '1 1 200px', minWidth: 0, maxWidth: '100%' }}>
             <span className="search-box-icon">
@@ -406,12 +485,12 @@ export default function ClientsModule() {
       </div>
 
       {loading ? (
-        <div className="loading-state">
+        <div className="loading-state no-print">
           <span className="spinner" />
           <span>Carregando clientes...</span>
         </div>
       ) : filteredClients.length === 0 ? (
-        <div className="card">
+        <div className="card no-print">
           <div className="empty-state">
             <strong>Nenhum cliente encontrado</strong>
             <p>Ajuste os filtros ou cadastre um novo cliente ou lead no funil CRM.</p>
@@ -421,7 +500,7 @@ export default function ClientsModule() {
           </div>
         </div>
       ) : viewMode === 'table' ? (
-        <div className="table-wrap">
+        <div className="table-wrap no-print">
           <table className="table">
             <thead>
               <tr>
@@ -508,7 +587,7 @@ export default function ClientsModule() {
           </table>
         </div>
       ) : (
-        <div className="kanban-board">
+        <div className="kanban-board no-print">
           {CLIENT_STAGES.map((stage, stageIdx) => {
             const itemsInStage = filteredClients.filter((c) => c.stage === stage.key);
             return (
@@ -600,7 +679,7 @@ export default function ClientsModule() {
       {/* Slide-out Drawer 360° */}
       {drawerOpen && activeClient && (
         <div
-          className="drawer-backdrop"
+          className="drawer-backdrop no-print"
           onClick={(e) => e.target === e.currentTarget && setDrawerOpen(false)}
         >
           <aside className="drawer" role="dialog" aria-modal="true" aria-labelledby="client-drawer-title">
@@ -623,7 +702,7 @@ export default function ClientsModule() {
               </div>
               <button
                 type="button"
-                className="btn btn-ghost btn-icon btn-sm"
+                className="btn btn-ghost btn-icon btn-sm no-print"
                 aria-label="Fechar ficha 360°"
                 onClick={() => setDrawerOpen(false)}
               >
@@ -632,8 +711,8 @@ export default function ClientsModule() {
             </div>
 
             <div className="drawer-body">
-              {/* Botão WhatsApp em destaque */}
-              <div className="flex items-center gap-2 flex-wrap mb-4">
+              {/* Ações rápidas do dossiê */}
+              <div className="flex items-center gap-2 flex-wrap mb-4 no-print">
                 {activeWaUrl ? (
                   <a
                     href={activeWaUrl}
@@ -651,9 +730,19 @@ export default function ClientsModule() {
                     Enviar E-mail
                   </a>
                 )}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={drawerLoading}
+                  onClick={handlePrintDossier}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <Icon name="printer" size={14} />
+                  Relatório PDF
+                </button>
               </div>
 
-              <div className="tabs" style={{ marginBottom: 16 }}>
+              <div className="tabs no-print" style={{ marginBottom: 16 }}>
                 <button
                   type="button"
                   className={`tab ${drawerTab === 'visao' ? 'active' : ''}`}
@@ -935,7 +1024,7 @@ export default function ClientsModule() {
               )}
             </div>
 
-            <div className="drawer-footer" style={{ flexWrap: 'wrap' }}>
+            <div className="drawer-footer no-print" style={{ flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="btn btn-danger btn-sm"
@@ -962,10 +1051,144 @@ export default function ClientsModule() {
         </div>
       )}
 
+      {/* Versão dedicada para impressão / PDF do dossiê completo */}
+      {drawerOpen && activeClient && (
+        <section className="client-print-report" aria-hidden="true">
+          <div className="client-print-header">
+            <div>
+              <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#4b5563' }}>
+                LegalHub · Dossiê Completo do Cliente
+              </div>
+              <h1 style={{ fontSize: 20, margin: '4px 0 2px', color: '#111827' }}>{activeClient.name}</h1>
+              <div style={{ fontSize: 11, color: '#4b5563' }}>
+                {activeClient.type || 'PF'} · {activeClient.document || 'Documento não informado'} · Estágio:{' '}
+                {getStageMeta(activeClient.stage).label}
+              </div>
+            </div>
+            <div style={{ textAlign: 'right', fontSize: 11, color: '#4b5563' }}>
+              Emitido em {formatDateTime(new Date())}
+            </div>
+          </div>
+
+          <div className="client-print-section">
+            <h3>Dados Cadastrais</h3>
+            <div className="client-print-grid">
+              <div><strong>E-mail:</strong> {activeClient.email || '—'}</div>
+              <div><strong>Telefone / WhatsApp:</strong> {activeClient.phone || '—'}</div>
+              <div><strong>Área:</strong> {activeClient.area || '—'}</div>
+              <div><strong>Origem:</strong> {activeClient.origin || '—'}</div>
+              <div><strong>Cadastrado em:</strong> {formatDateTime(activeClient.createdAt)}</div>
+              <div><strong>Atualizado em:</strong> {formatDateTime(activeClient.updatedAt)}</div>
+            </div>
+            {activeClient.notes && (
+              <div style={{ marginTop: 10 }}>
+                <strong>Notas:</strong>
+                <div style={{ whiteSpace: 'pre-wrap', marginTop: 4 }}>{activeClient.notes}</div>
+              </div>
+            )}
+          </div>
+
+          <div className="client-print-section">
+            <h3>Processos Vinculados ({dossier?.cases?.length || 0})</h3>
+            {(dossier?.cases || []).length === 0 ? (
+              <div>Nenhum processo vinculado.</div>
+            ) : (
+              <table className="client-print-table">
+                <thead>
+                  <tr>
+                    <th>Processo</th>
+                    <th>CNJ</th>
+                    <th>Área</th>
+                    <th>Fase</th>
+                    <th>Valor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dossier.cases.map((cs) => (
+                    <tr key={cs.id}>
+                      <td>{cs.title}</td>
+                      <td>{cs.cnjNumber || '—'}</td>
+                      <td>{cs.area || '—'}</td>
+                      <td>{CASE_STAGE_BADGE[cs.stage]?.label || cs.stage || '—'}</td>
+                      <td>{formatCurrency(cs.caseValue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          <div className="client-print-section">
+            <h3>Documentos Vinculados ({dossier?.documents?.length || 0})</h3>
+            {(dossier?.documents || []).length === 0 ? (
+              <div>Nenhum documento vinculado.</div>
+            ) : (
+              <table className="client-print-table">
+                <thead>
+                  <tr>
+                    <th>Título</th>
+                    <th>Categoria</th>
+                    <th>Status</th>
+                    <th>Data</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dossier.documents.map((doc) => (
+                    <tr key={doc.id}>
+                      <td>{doc.title}</td>
+                      <td>{doc.category || 'geral'}</td>
+                      <td>{doc.status || 'ativo'}</td>
+                      <td>{formatDate(doc.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          {!dossier?.financeRestricted && (
+            <div className="client-print-section">
+              <h3>Resumo Financeiro</h3>
+              <div style={{ display: 'flex', gap: 24, marginBottom: 8 }}>
+                <div><strong>Recebido:</strong> {formatCurrency(financeTotals.received)}</div>
+                <div><strong>A Receber:</strong> {formatCurrency(financeTotals.pending)}</div>
+                <div><strong>Despesas:</strong> {formatCurrency(financeTotals.expenses)}</div>
+              </div>
+              {(dossier?.finance || []).length > 0 && (
+                <table className="client-print-table">
+                  <thead>
+                    <tr>
+                      <th>Descrição</th>
+                      <th>Tipo</th>
+                      <th>Vencimento</th>
+                      <th>Status</th>
+                      <th>Valor</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dossier.finance.map((tx) => (
+                      <tr key={tx.id}>
+                        <td>{tx.title}</td>
+                        <td>{tx.txType === 'receita' ? 'Receita' : 'Despesa'}</td>
+                        <td>{formatDate(tx.dueDate)}</td>
+                        <td>{tx.status || 'pendente'}</td>
+                        <td>
+                          {tx.txType === 'receita' ? '+' : '-'} {formatCurrency(tx.amount)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Modal Novo / Editar Cliente (acima do drawer) */}
       {modalOpen && (
         <div
-          className="modal-backdrop"
+          className="modal-backdrop no-print"
           style={{ zIndex: 90 }}
           onClick={(e) => e.target === e.currentTarget && setModalOpen(false)}
         >
